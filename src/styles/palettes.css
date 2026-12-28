@@ -1,0 +1,564 @@
+/* ==========================================================================
+   CS Atlas — Palettes & Theme Design Tokens
+   5 curated palettes × 2 modes (light / dark) with WCAG AA+ contrast.
+   ========================================================================== */
+
+:root {
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+
+  /* Default fallback: Cartographer (Light) */
+  --bg: #faf7f2;
+  --bg-elevated: #fffdf9;
+  --surface: #f4efe6;
+  --surface-2: #ebe4d7;
+  --border: #dfd6c7;
+  --border-strong: #c7bba6;
+
+  --text: #221e19;
+  --text-secondary: #4e453b;
+  --text-muted: #6e6357;
+
+  --accent: #b4532a;
+  --accent-soft: rgba(180, 83, 42, 0.11);
+  --accent-contrast: #ffffff;
+
+  --accent-2: #1f6f78;
+  --accent-2-soft: rgba(31, 111, 120, 0.11);
+
+  --success: #246a49;
+  --warning: #9a6209;
+  --danger: #b42318;
+
+  --code-bg: #f3ede3;
+
+  --shadow-sm: 0 1px 2px rgba(34, 30, 25, 0.06), 0 1px 3px rgba(34, 30, 25, 0.04);
+  --shadow-md: 0 8px 24px rgba(34, 30, 25, 0.09), 0 2px 6px rgba(34, 30, 25, 0.05);
+
+  /* Syntax highlighting defaults (Light) */
+  --syn-comment: #766a5c;
+  --syn-keyword: #9c3d1e;
+  --syn-string: #1d645c;
+  --syn-number: #8d4f0a;
+  --syn-func: #254f9c;
+  --syn-type: #7a3e78;
+  --syn-attr: #a1441f;
+  --syn-meta: #6e6357;
+  --syn-operator: #4e453b;
+  --syn-add-bg: rgba(36, 106, 73, 0.12);
+  --syn-del-bg: rgba(180, 35, 24, 0.12);
+
+  color-scheme: light;
+}
+
+/* --------------------------------------------------------------------------
+   1. Cartographer (Warm parchment, terracotta ink, atlas teal)
+   -------------------------------------------------------------------------- */
+[data-palette='cartographer'][data-theme='light'] {
+  --bg: #faf7f2;
+  --bg-elevated: #fffdf9;
+  --surface: #f4efe6;
+  --surface-2: #ebe4d7;
+  --border: #dfd6c7;
+  --border-strong: #c7bba6;
+
+  --text: #221e19;
+  --text-secondary: #4e453b;
+  --text-muted: #6e6357;
+
+  --accent: #b4532a;
+  --accent-soft: rgba(180, 83, 42, 0.11);
+  --accent-contrast: #ffffff;
+
+  --accent-2: #1f6f78;
+  --accent-2-soft: rgba(31, 111, 120, 0.11);
+
+  --success: #246a49;
+  --warning: #9a6209;
+  --danger: #b42318;
+
+  --code-bg: #f3ede3;
+  --shadow-sm: 0 1px 2px rgba(34, 30, 25, 0.06), 0 1px 3px rgba(34, 30, 25, 0.04);
+  --shadow-md: 0 8px 24px rgba(34, 30, 25, 0.09), 0 2px 6px rgba(34, 30, 25, 0.05);
+
+  --syn-comment: #766a5c;
+  --syn-keyword: #9c3d1e;
+  --syn-string: #1d645c;
+  --syn-number: #8d4f0a;
+  --syn-func: #254f9c;
+  --syn-type: #7a3e78;
+  --syn-attr: #a1441f;
+  --syn-meta: #6e6357;
+  --syn-operator: #4e453b;
+  color-scheme: light;
+}
+
+[data-palette='cartographer'][data-theme='dark'] {
+  --bg: #131518;
+  --bg-elevated: #1a1d21;
+  --surface: #1e2227;
+  --surface-2: #272c33;
+  --border: #313740;
+  --border-strong: #464f5c;
+
+  --text: #efeae2;
+  --text-secondary: #c9c1b5;
+  --text-muted: #989086;
+
+  --accent: #e68a5c;
+  --accent-soft: rgba(230, 138, 92, 0.16);
+  --accent-contrast: #19130f;
+
+  --accent-2: #52b2bf;
+  --accent-2-soft: rgba(82, 178, 191, 0.15);
+
+  --success: #5cc48e;
+  --warning: #e5b354;
+  --danger: #f07b72;
+
+  --code-bg: #191c21;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.48), 0 3px 8px rgba(0, 0, 0, 0.32);
+
+  --syn-comment: #858d98;
+  --syn-keyword: #f29d72;
+  --syn-string: #7cd4c8;
+  --syn-number: #eac072;
+  --syn-func: #89b4fa;
+  --syn-type: #d5a6f0;
+  --syn-attr: #f0a87c;
+  --syn-meta: #9ea6b2;
+  --syn-operator: #c9c1b5;
+  --syn-add-bg: rgba(92, 196, 142, 0.16);
+  --syn-del-bg: rgba(240, 123, 114, 0.16);
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   2. Cobalt (Alabaster drafting paper, cobalt blue, slate-cyan)
+   -------------------------------------------------------------------------- */
+[data-palette='cobalt'][data-theme='light'] {
+  --bg: #f7f9fc;
+  --bg-elevated: #ffffff;
+  --surface: #edf2f8;
+  --surface-2: #e1e8f2;
+  --border: #d2dceb;
+  --border-strong: #b4c3d8;
+
+  --text: #131c2e;
+  --text-secondary: #394861;
+  --text-muted: #5a6a84;
+
+  --accent: #2354c5;
+  --accent-soft: rgba(35, 84, 197, 0.1);
+  --accent-contrast: #ffffff;
+
+  --accent-2: #0f766e;
+  --accent-2-soft: rgba(15, 118, 110, 0.1);
+
+  --success: #166e4e;
+  --warning: #9a6006;
+  --danger: #b42318;
+
+  --code-bg: #eef2f8;
+  --shadow-sm: 0 1px 2px rgba(19, 28, 46, 0.06), 0 1px 3px rgba(19, 28, 46, 0.04);
+  --shadow-md: 0 8px 24px rgba(19, 28, 46, 0.1), 0 2px 6px rgba(19, 28, 46, 0.05);
+
+  --syn-comment: #66758f;
+  --syn-keyword: #1d4ed8;
+  --syn-string: #0f766e;
+  --syn-number: #9a4a0c;
+  --syn-func: #4338ca;
+  --syn-type: #7e22ce;
+  --syn-attr: #1e40af;
+  --syn-meta: #5a6a84;
+  --syn-operator: #394861;
+  color-scheme: light;
+}
+
+[data-palette='cobalt'][data-theme='dark'] {
+  --bg: #0e1420;
+  --bg-elevated: #141c2c;
+  --surface: #182235;
+  --surface-2: #212e46;
+  --border: #2a3954;
+  --border-strong: #3e5275;
+
+  --text: #eaf0fa;
+  --text-secondary: #bcc8dd;
+  --text-muted: #8a9ab6;
+
+  --accent: #6ea0ff;
+  --accent-soft: rgba(110, 160, 255, 0.16);
+  --accent-contrast: #0b1426;
+
+  --accent-2: #4fd1c5;
+  --accent-2-soft: rgba(79, 209, 197, 0.15);
+
+  --success: #52d1a0;
+  --warning: #f0bc5e;
+  --danger: #f5827a;
+
+  --code-bg: #131b2b;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.52), 0 3px 8px rgba(0, 0, 0, 0.34);
+
+  --syn-comment: #7688a8;
+  --syn-keyword: #7fb2ff;
+  --syn-string: #64dfd3;
+  --syn-number: #f5c376;
+  --syn-func: #a5b4fc;
+  --syn-type: #d8b4fe;
+  --syn-attr: #93c5fd;
+  --syn-meta: #8a9ab6;
+  --syn-operator: #bcc8dd;
+  --syn-add-bg: rgba(82, 209, 160, 0.16);
+  --syn-del-bg: rgba(245, 130, 122, 0.16);
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   3. Sage (Soft vellum, botanical sage green, warm ochre)
+   -------------------------------------------------------------------------- */
+[data-palette='sage'][data-theme='light'] {
+  --bg: #f6f8f4;
+  --bg-elevated: #fcfdfa;
+  --surface: #ecf1e8;
+  --surface-2: #e0e8da;
+  --border: #cfdbc8;
+  --border-strong: #b2c2a8;
+
+  --text: #1b241d;
+  --text-secondary: #3f4f42;
+  --text-muted: #5d6e60;
+
+  --accent: #2d6a4f;
+  --accent-soft: rgba(45, 106, 79, 0.11);
+  --accent-contrast: #ffffff;
+
+  --accent-2: #b07d2b;
+  --accent-2-soft: rgba(176, 125, 43, 0.12);
+
+  --success: #226b44;
+  --warning: #9a650c;
+  --danger: #b42318;
+
+  --code-bg: #edf2e9;
+  --shadow-sm: 0 1px 2px rgba(27, 36, 29, 0.06), 0 1px 3px rgba(27, 36, 29, 0.04);
+  --shadow-md: 0 8px 24px rgba(27, 36, 29, 0.09), 0 2px 6px rgba(27, 36, 29, 0.05);
+
+  --syn-comment: #667768;
+  --syn-keyword: #1f6045;
+  --syn-string: #8a5c14;
+  --syn-number: #9c4a1d;
+  --syn-func: #255b7a;
+  --syn-type: #6e4577;
+  --syn-attr: #2d6a4f;
+  --syn-meta: #5d6e60;
+  --syn-operator: #3f4f42;
+  color-scheme: light;
+}
+
+[data-palette='sage'][data-theme='dark'] {
+  --bg: #111814;
+  --bg-elevated: #17211b;
+  --surface: #1b2620;
+  --surface-2: #24332a;
+  --border: #2f4236;
+  --border-strong: #445d4d;
+
+  --text: #e9f1eb;
+  --text-secondary: #bccbc0;
+  --text-muted: #8fa394;
+
+  --accent: #6fcf97;
+  --accent-soft: rgba(111, 207, 151, 0.15);
+  --accent-contrast: #0f1c14;
+
+  --accent-2: #e2b15b;
+  --accent-2-soft: rgba(226, 177, 91, 0.15);
+
+  --success: #6fcf97;
+  --warning: #e9bd67;
+  --danger: #f28279;
+
+  --code-bg: #151e19;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.38), 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(0, 0, 0, 0.32);
+
+  --syn-comment: #768d7c;
+  --syn-keyword: #77daa1;
+  --syn-string: #ecc372;
+  --syn-number: #f0a173;
+  --syn-func: #7cc4e6;
+  --syn-type: #d7a6e8;
+  --syn-attr: #8be0b0;
+  --syn-meta: #8fa394;
+  --syn-operator: #bccbc0;
+  --syn-add-bg: rgba(111, 207, 151, 0.16);
+  --syn-del-bg: rgba(242, 130, 121, 0.16);
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   4. Plum (Ivory linen, archival plum, indigo)
+   -------------------------------------------------------------------------- */
+[data-palette='plum'][data-theme='light'] {
+  --bg: #fbf8fa;
+  --bg-elevated: #fffdfe;
+  --surface: #f4edf2;
+  --surface-2: #eae0e8;
+  --border: #ddd0da;
+  --border-strong: #c5b2c1;
+
+  --text: #241921;
+  --text-secondary: #513e4c;
+  --text-muted: #705c6b;
+
+  --accent: #862e5d;
+  --accent-soft: rgba(134, 46, 93, 0.1);
+  --accent-contrast: #ffffff;
+
+  --accent-2: #4854a8;
+  --accent-2-soft: rgba(72, 84, 168, 0.1);
+
+  --success: #216e4e;
+  --warning: #9a5f08;
+  --danger: #b42318;
+
+  --code-bg: #f3ecf1;
+  --shadow-sm: 0 1px 2px rgba(36, 25, 33, 0.06), 0 1px 3px rgba(36, 25, 33, 0.04);
+  --shadow-md: 0 8px 24px rgba(36, 25, 33, 0.09), 0 2px 6px rgba(36, 25, 33, 0.05);
+
+  --syn-comment: #7b6676;
+  --syn-keyword: #862e5d;
+  --syn-string: #1e665c;
+  --syn-number: #9c4b14;
+  --syn-func: #3f4b9e;
+  --syn-type: #6f3085;
+  --syn-attr: #993469;
+  --syn-meta: #705c6b;
+  --syn-operator: #513e4c;
+  color-scheme: light;
+}
+
+[data-palette='plum'][data-theme='dark'] {
+  --bg: #171219;
+  --bg-elevated: #1f1822;
+  --surface: #251d29;
+  --surface-2: #302636;
+  --border: #3d3144;
+  --border-strong: #55455f;
+
+  --text: #f3edf5;
+  --text-secondary: #cbbdcf;
+  --text-muted: #9b8ca0;
+
+  --accent: #e07bb0;
+  --accent-soft: rgba(224, 123, 176, 0.16);
+  --accent-contrast: #1f0e17;
+
+  --accent-2: #8f9df5;
+  --accent-2-soft: rgba(143, 157, 245, 0.16);
+
+  --success: #5cc48e;
+  --warning: #ebbc62;
+  --danger: #f5827c;
+
+  --code-bg: #1d1620;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.52), 0 3px 8px rgba(0, 0, 0, 0.34);
+
+  --syn-comment: #8c7a93;
+  --syn-keyword: #ea8ec0;
+  --syn-string: #76d4c4;
+  --syn-number: #f2be72;
+  --syn-func: #a3aff8;
+  --syn-type: #d9a7f0;
+  --syn-attr: #f09fc8;
+  --syn-meta: #9b8ca0;
+  --syn-operator: #cbbdcf;
+  --syn-add-bg: rgba(92, 196, 142, 0.16);
+  --syn-del-bg: rgba(245, 130, 124, 0.16);
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   5. Mono (Gallery monochrome ink with vermilion highlight)
+   -------------------------------------------------------------------------- */
+[data-palette='mono'][data-theme='light'] {
+  --bg: #ffffff;
+  --bg-elevated: #ffffff;
+  --surface: #f4f4f5;
+  --surface-2: #e9e9ec;
+  --border: #dcdce0;
+  --border-strong: #b8b8c0;
+
+  --text: #18181b;
+  --text-secondary: #3f3f46;
+  --text-muted: #63636c;
+
+  --accent: #18181b;
+  --accent-soft: rgba(24, 24, 27, 0.08);
+  --accent-contrast: #fafafa;
+
+  --accent-2: #c2410c;
+  --accent-2-soft: rgba(194, 65, 12, 0.1);
+
+  --success: #166534;
+  --warning: #92400e;
+  --danger: #b91c1c;
+
+  --code-bg: #f4f4f5;
+  --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.06), 0 1px 3px rgba(24, 24, 27, 0.04);
+  --shadow-md: 0 8px 24px rgba(24, 24, 27, 0.09), 0 2px 6px rgba(24, 24, 27, 0.05);
+
+  --syn-comment: #71717a;
+  --syn-keyword: #18181b;
+  --syn-string: #9a3412;
+  --syn-number: #7c2d12;
+  --syn-func: #27272a;
+  --syn-type: #3f3f46;
+  --syn-attr: #c2410c;
+  --syn-meta: #63636c;
+  --syn-operator: #3f3f46;
+  color-scheme: light;
+}
+
+[data-palette='mono'][data-theme='dark'] {
+  --bg: #101012;
+  --bg-elevated: #18181b;
+  --surface: #1e1e22;
+  --surface-2: #27272c;
+  --border: #323238;
+  --border-strong: #494952;
+
+  --text: #f4f4f5;
+  --text-secondary: #c9c9d0;
+  --text-muted: #92929c;
+
+  --accent: #f4f4f5;
+  --accent-soft: rgba(244, 244, 245, 0.12);
+  --accent-contrast: #101012;
+
+  --accent-2: #fb923c;
+  --accent-2-soft: rgba(251, 146, 60, 0.16);
+
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+
+  --code-bg: #161619;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.56), 0 3px 8px rgba(0, 0, 0, 0.35);
+
+  --syn-comment: #85858f;
+  --syn-keyword: #f4f4f5;
+  --syn-string: #fdba74;
+  --syn-number: #fb923c;
+  --syn-func: #e4e4e7;
+  --syn-type: #d4d4d8;
+  --syn-attr: #fb923c;
+  --syn-meta: #92929c;
+  --syn-operator: #c9c9d0;
+  --syn-add-bg: rgba(74, 222, 128, 0.15);
+  --syn-del-bg: rgba(248, 113, 113, 0.15);
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   Syntax Highlighting (.hljs-*) mapped to active palette tokens
+   ========================================================================== */
+.hljs {
+  display: block;
+  overflow-x: auto;
+  color: var(--text);
+  background: transparent;
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--syn-comment);
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst,
+.hljs-literal {
+  color: var(--syn-keyword);
+  font-weight: 600;
+}
+
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link {
+  color: var(--syn-number);
+}
+
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp,
+.hljs-template-variable,
+.hljs-variable.constant_ {
+  color: var(--syn-string);
+}
+
+.hljs-title,
+.hljs-title.function_,
+.hljs-section,
+.hljs-selector-id {
+  color: var(--syn-func);
+  font-weight: 500;
+}
+
+.hljs-type,
+.hljs-title.class_,
+.hljs-built_in,
+.hljs-class .hljs-title {
+  color: var(--syn-type);
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-selector-attr,
+.hljs-selector-pseudo,
+.hljs-variable,
+.hljs-params {
+  color: var(--syn-attr);
+}
+
+.hljs-meta,
+.hljs-meta .hljs-keyword,
+.hljs-name,
+.hljs-tag {
+  color: var(--syn-meta);
+}
+
+.hljs-operator,
+.hljs-punctuation {
+  color: var(--syn-operator);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 700;
+}
+
+.hljs-addition {
+  background-color: var(--syn-add-bg);
+  color: var(--success);
+}
+
+.hljs-deletion {
+  background-color: var(--syn-del-bg);
+  color: var(--danger);
+}

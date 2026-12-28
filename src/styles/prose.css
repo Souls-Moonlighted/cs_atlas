@@ -1,0 +1,465 @@
+/* ==========================================================================
+   CS Atlas — Editorial Prose Styles (MDX Article Body)
+   ========================================================================== */
+
+.prose {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--text);
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.prose > *:first-child {
+  margin-top: 0;
+}
+
+.prose > *:last-child {
+  margin-bottom: 0;
+}
+
+/* Headings */
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text);
+  scroll-margin-top: 6rem;
+}
+
+.prose h1 {
+  font-size: clamp(1.95rem, 3.6vw, 2.5rem);
+  margin: 2.25rem 0 1rem;
+}
+
+.prose h2 {
+  font-size: clamp(1.45rem, 2.5vw, 1.75rem);
+  margin: 2.6rem 0 0.85rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.prose h3 {
+  font-size: clamp(1.18rem, 1.9vw, 1.35rem);
+  margin: 2rem 0 0.65rem;
+}
+
+.prose h4 {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 1.5rem 0 0.5rem;
+  color: var(--text-secondary);
+}
+
+/* Heading anchor links (if rehype-autolink or MDX component adds them) */
+.prose h2 a,
+.prose h3 a,
+.prose h4 a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Paragraphs */
+.prose p {
+  margin: 1.15rem 0;
+}
+
+.prose strong {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.prose em {
+  font-style: italic;
+}
+
+/* Links */
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: var(--accent-soft);
+  transition: text-decoration-color 150ms ease, color 150ms ease;
+}
+
+.prose a:hover {
+  text-decoration-color: var(--accent);
+}
+
+/* Lists */
+.prose ul,
+.prose ol {
+  margin: 1.15rem 0;
+  padding-left: 1.5rem;
+}
+
+.prose li {
+  margin: 0.45rem 0;
+}
+
+.prose li > p {
+  margin: 0.45rem 0;
+}
+
+.prose li > ul,
+.prose li > ol {
+  margin: 0.4rem 0;
+}
+
+.prose ul > li::marker {
+  color: var(--accent);
+}
+
+.prose ol > li::marker {
+  color: var(--accent-2);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+/* Blockquotes */
+.prose blockquote {
+  margin: 1.6rem 0;
+  padding: 0.85rem 1.25rem;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  border-radius: 0 8px 8px 0;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.prose blockquote p {
+  margin: 0.5rem 0;
+}
+
+.prose blockquote p:first-child {
+  margin-top: 0;
+}
+
+.prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* Horizontal rules */
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 2.5rem 0;
+}
+
+/* Inline code */
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--code-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.12em 0.38em;
+  white-space: break-spaces;
+}
+
+/* Code blocks (.code-block wrapper rendered by MDX CodeBlock component) */
+.code-block {
+  margin: 1.65rem 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--code-bg);
+  box-shadow: var(--shadow-sm);
+}
+
+.code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.copy-btn[data-copied='true'],
+.copy-btn.is-copied {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.855rem;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+.code-block pre code {
+  font-family: inherit;
+  font-size: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--text);
+  white-space: pre;
+}
+
+/* Fallback raw pre styling if rendered outside .code-block */
+.prose > pre {
+  margin: 1.65rem 0;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.855rem;
+  line-height: 1.65;
+}
+
+/* Tables */
+.prose .table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.65rem 0;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.65rem 0;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  display: table;
+}
+
+.prose .table-wrap table {
+  margin: 0;
+}
+
+.prose thead {
+  background: var(--surface);
+}
+
+.prose th {
+  text-align: left;
+  padding: 0.68rem 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+
+.prose td {
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+
+.prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.prose tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--surface) 45%, transparent);
+}
+
+@media (max-width: 680px) {
+  .prose > table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Callouts */
+.callout {
+  margin: 1.75rem 0;
+  padding: 1rem 1.2rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  background: var(--surface);
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.callout-header,
+.callout-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.45rem;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.callout-body p,
+.callout p {
+  margin: 0.55rem 0;
+  font-family: var(--font-sans);
+}
+
+.callout-body > *:first-child,
+.callout > p:first-child {
+  margin-top: 0;
+}
+
+.callout-body > *:last-child,
+.callout > p:last-child {
+  margin-bottom: 0;
+}
+
+.callout--note,
+.callout-note,
+.callout[data-type='note'] {
+  border-left-color: var(--accent-2);
+  background: var(--accent-2-soft);
+}
+
+.callout--note .callout-title,
+.callout-note .callout-title,
+.callout[data-type='note'] .callout-title,
+.callout[data-type='note'] .callout-header {
+  color: var(--accent-2);
+}
+
+.callout--tip,
+.callout-tip,
+.callout[data-type='tip'] {
+  border-left-color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--bg-elevated));
+}
+
+.callout--tip .callout-title,
+.callout-tip .callout-title,
+.callout[data-type='tip'] .callout-title,
+.callout[data-type='tip'] .callout-header {
+  color: var(--success);
+}
+
+.callout--insight,
+.callout-insight,
+.callout[data-type='insight'] {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.callout--insight .callout-title,
+.callout-insight .callout-title,
+.callout[data-type='insight'] .callout-title,
+.callout[data-type='insight'] .callout-header {
+  color: var(--accent);
+}
+
+.callout--warning,
+.callout-warning,
+.callout[data-type='warning'] {
+  border-left-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 11%, var(--bg-elevated));
+}
+
+.callout--warning .callout-title,
+.callout-warning .callout-title,
+.callout[data-type='warning'] .callout-title,
+.callout[data-type='warning'] .callout-header {
+  color: var(--warning);
+}
+
+/* Images & Figures */
+.prose img {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  margin: 1.5rem auto;
+}
+
+.prose figure {
+  margin: 1.85rem 0;
+}
+
+.prose figcaption {
+  margin-top: 0.6rem;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* KaTeX display & inline math */
+.prose .katex {
+  font-size: 1.04em;
+  color: var(--text);
+}
+
+.prose .katex-display {
+  margin: 1.5rem 0;
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.prose .katex-display > .katex {
+  display: inline-block;
+  min-width: min-content;
+  text-align: center;
+}
+
+/* Ensure math errors stand out subtly */
+.prose .katex-error {
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}

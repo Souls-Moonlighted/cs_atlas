@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>CS Atlas — Redirecting…</title>
+    <script>
+      (function () {
+        // GitHub Pages SPA redirect (rafgraph/spa-github-pages pattern).
+        // Set pathSegmentsToKeep = 1 when deploying to https://<user>.github.io/<repo>/
+        // or 0 when deploying to a custom domain / user site root.
+        var pathSegmentsToKeep = 0;
+        var l = window.location;
+        var segments = l.pathname.split('/').filter(Boolean);
+        var basePath =
+          pathSegmentsToKeep > 0 ? '/' + segments.slice(0, pathSegmentsToKeep).join('/') : '';
+        var routePath = segments
+          .slice(pathSegmentsToKeep)
+          .join('/')
+          .replace(/\\/g, '/')
+          .replace(/^\/+/, '')
+          .replace(/&/g, '~and~');
+        var searchPart = l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '';
+        var targetPath = basePath + '/?/' + routePath + searchPart + l.hash;
+        var origin = l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '');
+        if (targetPath.charAt(0) === '/' && targetPath.charAt(1) !== '/') {
+          l.replace(origin + targetPath);
+        } else {
+          l.replace(origin + '/');
+        }
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
