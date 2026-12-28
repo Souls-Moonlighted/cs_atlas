@@ -105,8 +105,8 @@ export function HomePage() {
 
             <h1 className="hero-title">
               {locale === 'vi'
-                ? 'Khám phá nền tảng khoa học máy tính qua bài viết sâu & mô phỏng tương tác.'
-                : 'Exploring core computer science through clear essays and interactive demos.'}
+                ? 'Ghi chép về khoa học máy tính — từ lịch sử, lý thuyết đến hệ thống.'
+                : 'Notes on computer science — from history and theory to systems.'}
             </h1>
 
             <p className="hero-subtitle">

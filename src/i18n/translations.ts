@@ -180,7 +180,7 @@ export const translations: Record<Locale, Translations> = {
     },
     hero: {
       eyebrow: 'Computer Science · Bilingual EN / VI',
-      title: 'Exploring core computer science through clear essays and interactive demos.',
+      title: 'Notes on computer science — from history and theory to systems.',
       subtitle:
         'Clear essays, mathematical notes, and interactive visualizations exploring algorithms, memory, networks, and distributed systems.',
       statEssays: 'Articles',
@@ -283,7 +283,7 @@ export const translations: Record<Locale, Translations> = {
     },
     hero: {
       eyebrow: 'Khoa học Máy tính · Song ngữ VI / EN',
-      title: 'Khám phá những ý tưởng nền tảng của khoa học máy tính.',
+      title: 'Ghi chép về khoa học máy tính — từ lịch sử, lý thuyết đến hệ thống.',
       subtitle:
         'Bài viết rõ ràng, ghi chú toán học và mô phỏng tương tác về thuật toán, bộ nhớ, mạng và hệ thống phân tán.',
       statEssays: 'Bài viết',
