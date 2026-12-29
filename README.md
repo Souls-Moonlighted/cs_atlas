@@ -41,7 +41,6 @@ cs_atlas/
 ├── package.json
 ├── tsconfig.json
 ├── vite.config.ts
-└── wrangler.toml
 ```
 
 ## Getting Started
