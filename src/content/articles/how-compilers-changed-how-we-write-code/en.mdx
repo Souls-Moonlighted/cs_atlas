@@ -1,0 +1,284 @@
+---
+slug: "how-compilers-changed-how-we-write-code"
+locale: "en"
+title: "How Compilers Changed the Way We Write Code"
+subtitle: "From 1950s hand-to-hand combat with registers to zero-cost abstractions, compile-time correctness, and the boundaries a compiler still cannot cross for you."
+summary: "Tracing five major shifts compilers drove in how programmers write software: from Grace Hopper's A-0 and FORTRAN, to C and PCC portability, Frances Allen's optimization framework and LLVM, modern type systems and Rust's borrow checker, the pitfalls of Undefined Behavior, and what compilers still cannot do for you."
+publishedAt: "2026-12-29"
+tags: ["compilers", "programming-languages", "systems", "history", "performance"]
+category: "Compilers & Systems"
+readingTime: 12
+featured: true
+hasInteractive: false
+keywords: ["compiler", "compilers", "fortran", "grace hopper", "john backus", "frances allen", "llvm", "rust", "undefined behavior", "zero-cost abstraction"]
+---
+
+When people hear the word *compiler*, they often picture a passive translator: you write source code in a high-level language, and the compiler translates each line into machine instructions for the CPU to run. That picture is not wrong, yet it leaves out the most consequential part of software history.
+
+Across more than seven decades, compilers have never stayed still as mere translators. Every leap in compilation technology redrew the **boundary of responsibility between humans and hardware**. It decided what programmers had to manage manually, what could be delegated to the compiler, and even reshaped how we think about abstraction, performance, portability, and program correctness.
+
+This essay traces five major shifts driven by compilers — from 1950s machines to modern static type systems and Rust — and examines the risks of aggressive optimization alongside four boundaries that remain the programmer's responsibility.
+
+## When programming was hand-to-hand combat with hardware
+
+In the early 1950s, programming had no real notion of "readable source code" or separating logic from hardware. Writing a program meant working directly in machine code or primitive assembly: remembering accumulator registers, assigning memory slots by hand, computing jump addresses, and counting clock cycles because memory was measured in expensive machine words.
+
+Looking back on that early era [2], **John Backus** is widely quoted as describing it as *"hand-to-hand combat with the machine"*. Most of a programmer's effort went not into expressing the problem itself, but into handling the hardware-specific details of a single machine model.
+
+<Callout type="note" title="A quick correction about Grace Hopper's A-0 (1952)">
+The **A-0** system developed by **Grace Murray Hopper** in 1952 on the UNIVAC I is frequently called the "world's first compiler." Reading her paper *"The Education of a Computer"* (1952) directly [1], however, shows that *compile* did not yet mean parsing a high-level syntax and emitting machine code. A-0's job was to **gather existing *subroutines* from magnetic tape, adjust their memory addresses, and stitch them into a runnable program** — closer to a modern *linker/loader*.
+
+To credit the history fairly, two other milestones deserve their proper place: in 1951, **Corrado Böhm** completed his Ph.D. thesis at ETH Zürich (published in 1954), presenting the first complete theoretical design of a *self-hosting compiler*; and in 1952, **Alick Glennie** built **Autocode** on the Manchester Mark 1 — widely regarded as the first implemented compiler in the modern sense, translating symbolic algebraic expressions into machine code.
+</Callout>
+
+The real shift in day-to-day coding habits began clearly with **FORTRAN** (*FORmula TRANslation*), proposed by IBM in 1954 and first released in 1957 for the IBM 704 [2]. The goal shared by Backus and his team sounds obvious today, yet it was ambitious at the time: letting engineers and scientists write mathematical formulas close to standard notation instead of machine code.
+
+Assembly programmers initially reacted with widespread skepticism. Many doubted that an automated tool could emit code as compact and fast as a skilled human writer. That skepticism pushed the FORTRAN team to invest heavily not only in parsing, but also in loop optimization, register allocation, and array-index simplification — demonstrating that compiler-generated code could compete in real production workloads [2].
+
+Consider the difference in mental load when computing a simple expression, `X = A * B + C`:
+
+```asm
+; Illustrative accumulator-style assembly (IBM 704)
+LDQ   A        ; load multiplier A into register MQ
+FMP   B        ; floating-point multiply MQ by B, result in AC
+FAD   C        ; add C to accumulator AC
+STO   X        ; store result from AC into memory X
+```
+
+In 1950s FORTRAN, the programmer's intent fit on a single line:
+
+```fortran
+C     Compute X = A * B + C
+      X = A * B + C
+```
+
+Once a single line of algebra could replace a sequence of register operations without unacceptable slowdown, the center of gravity in programming shifted. For the first time, humans were free to **think in formulas rather than registers**.
+
+## Decoupling software from a single chip
+
+FORTRAN freed programmers from the assembly language of *one* machine, yet systems software throughout the 1960s remained tied to specific hardware. When an organization upgraded to a new computer family, that typically meant rewriting the operating system and most applications from scratch.
+
+The turning point arrived with **Unix** and **C**. Originating in 1969 on a PDP-7 in assembly and later moving to the PDP-11, Unix had its core rewritten in C by **Dennis M. Ritchie and Ken Thompson** in 1973 (Version 4 Unix) [3]. In their classic 1974 *Communications of the ACM* paper, they emphasized that using a high-level language made the system far easier to read, maintain, and evolve than assembly — even when accepting some modest initial cost in size and speed [3].
+
+The strategic value of that choice became unmistakable in the late 1970s, when Unix was *ported* to markedly different architectures such as the Interdata 8/32. What made portability practical was not just C itself, but the compiler architecture behind it: **Stephen C. Johnson's** **Portable C Compiler (PCC)** (documented in *A Tour Through the Portable C Compiler*, *UNIX Programmer's Manual*, 7th Ed., Vol. 2A, 1979).
+
+PCC cleanly separated compilation into two stages:
+
+- **Front-end:** parses source syntax, checks language semantics, and lowers the program into an **Intermediate Representation (IR)**.
+- **Back-end:** consumes the IR and emits tuned machine instructions for a specific CPU architecture.
+
+With `M` languages and `N` hardware architectures, a monolithic design forces the ecosystem to build `M × N` separate compilers. Splitting front-end and back-end around a shared IR reduces that effort to `M + N` independent components — the same foundational blueprint that **GCC** and **LLVM** [6] later inherited, extended, and refined.
+
+From this point on, software engineering underwent its second major shift: you no longer wrote code for one specific chip. You wrote for an ***abstract machine*** defined by the language specification — where integer width, *endianness*, and *memory alignment* could no longer be assumed arbitrarily.
+
+## Compiler optimization and the decline of manual micro-tricks
+
+While the first half of the 1960s still debated whether compilers could match strong assembly programmers, the late 1960s and subsequent decades gradually tipped the balance. Much of that progress rests on the work of **Frances E. Allen** — the first woman to win the ACM Turing Award (in 2006) — and her IBM colleague **John Cocke**.
+
+From her internal IBM report *Program Optimization* (1966) to her foundational paper *"Control Flow Analysis"* (1970) [4], Allen formalized how compilers can perform *global analysis* before transforming a program. With **Control Flow Graphs (CFGs)** and **data-flow analysis**, compilers stopped viewing instructions in isolation. They could track where each variable was defined, which values stayed live past a branch, and which loop expressions never changed across iterations.
+
+The next leap arrived in 1991, when **Ron Cytron, Jeanne Ferrante, Barry K. Rosen, Mark N. Wegman, and F. Kenneth Zadeck** published an efficient algorithm for **Static Single Assignment (SSA)** form in *ACM TOPLAS* [5]. SSA rests on a clean invariant: every variable in the IR is assigned **exactly once**; where control-flow paths merge, the compiler inserts a `φ` (*phi*) function to select the active value. That makes data dependencies explicit, simplifying and strengthening key passes such as *constant propagation*, *dead code elimination*, *loop-invariant code motion* (LICM), and *graph-coloring register allocation*. In 2004, **LLVM** by **Chris Lattner and Vikram Adve** turned SSA-based IR into a modular infrastructure for lifelong program analysis and optimization [6].
+
+As modern optimizers matured, many "fast coding tricks" handed down for decades grew obsolete — or counterproductive:
+
+- **C's `register` keyword:** once hinted which variables should stay in CPU registers. Modern register allocators outperform manual guesses on complex functions, so **C++17** removed the keyword altogether.
+- **Using `x << 1` for `x * 2` or `x >> 3` for `x / 8`:** optimizing compilers automatically convert valid power-of-two multiplies and divides into bit shifts, whereas `* 2` and `/ 8` express the intent far more clearly.
+- **Manual loop unrolling:** duplicating loop bodies by hand inflates the *instruction cache* and often interferes with *auto-vectorization* (SIMD) and *LICM*.
+- **Cramming logic into one large function to avoid `call`/`ret` overhead:** splitting code into small, well-named helpers is usually better, because *inlining* removes call overhead automatically and unlocks further optimization opportunities.
+
+That reality underpins ***zero-cost abstractions*** — rooted in the *zero-overhead principle* **Bjarne Stroustrup** articulated in *The Design and Evolution of C++* (1994): *"what you don't use, you don't pay for; and what you do use, you couldn't hand-code any better."*
+
+Consider a simple C function summing `0 + 1 + ... + (n - 1)`:
+
+```c
+#include <stdint.h>
+
+uint64_t sum_to_n(uint64_t n) {
+    uint64_t total = 0;
+    for (uint64_t i = 0; i < n; i++) {
+        total += i;
+    }
+    return total;
+}
+```
+
+Compiled with `clang -O0` (Clang/LLVM 23, x86-64) without optimization, the compiler faithfully translates every iteration of your loop in `O(n)` time:
+
+```asm
+sum_to_n:
+    pushq   %rbp
+    movq    %rsp, %rbp
+    movq    %rdi, -8(%rbp)
+    movq    $0, -16(%rbp)
+    movq    $0, -24(%rbp)
+.LBB0_1:
+    movq    -24(%rbp), %rax
+    cmpq    -8(%rbp), %rax
+    jae     .LBB0_4
+    movq    -24(%rbp), %rax
+    addq    -16(%rbp), %rax
+    movq    %rax, -16(%rbp)
+    movq    -24(%rbp), %rax
+    addq    $1, %rax
+    movq    %rax, -24(%rbp)
+    jmp     .LBB0_1
+.LBB0_4:
+    movq    -16(%rbp), %rax
+    popq    %rbp
+    retq
+```
+
+Under `clang -O2`, **the entire loop disappears**. The compiler recognizes an arithmetic progression and replaces it with closed-form `O(1)` math, using a 128-bit multiply (`mulq` paired with `shldq`) to preserve exact modulo `2^64` semantics for all `uint64_t` inputs:
+
+```asm
+sum_to_n:
+    testq   %rdi, %rdi
+    je      .LBB0_1
+    leaq    -1(%rdi), %rax
+    leaq    -2(%rdi), %rcx
+    mulq    %rcx
+    shldq   $63, %rax, %rdx
+    leaq    (%rdi,%rdx), %rax
+    decq    %rax
+    retq
+.LBB0_1:
+    xorl    %eax, %eax
+    retq
+```
+
+The lesson for modern code is straightforward: **clear, idiomatic code that lets both humans and compilers see your intent often runs faster than code full of manual tricks**.
+
+## From translator to co-designer of correctness
+
+The fourth shift goes beyond performance: compilers have become engines of ***shift-left correctness*** — catching entire classes of errors at compile time instead of waiting for them to fail at runtime.
+
+In modern static type systems such as ML, Haskell, TypeScript, Kotlin, and Swift, types are no longer merely hints telling the compiler whether a variable takes 4 or 8 bytes. They serve as a language for encoding domain *invariants* directly into program structure. The principle popularized by **Yaron Minsky** in his talk *"Effective ML"* (2011) — **"Make illegal states unrepresentable"** — realizes its full strength through compiler type checking and *exhaustiveness checking*.
+
+Instead of using a loose object full of booleans and optional fields (which permits nonsensical combinations such as `isLoading: true` alongside both `error` and `data`), you can model the lifecycle as a *discriminated union* in TypeScript:
+
+```ts
+type RequestState<T> =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "success"; data: T }
+  | { kind: "error"; message: string };
+
+function renderStatus(state: RequestState<string>): string {
+  switch (state.kind) {
+    case "idle":
+      return "Waiting to start";
+    case "loading":
+      return "Loading...";
+    case "success":
+      return `Result: ${state.data}`;
+    case "error":
+      return `Error: ${state.message}`;
+    default: {
+      const unreachable: never = state;
+      return unreachable;
+    }
+  }
+}
+```
+
+If a teammate adds a `"retrying"` variant to `RequestState` tomorrow, the compiler immediately flags every `switch` that fails to handle it. You no longer rely on memory or hope a unit test happens to hit the forgotten branch.
+
+At the systems level, **Rust** carries that philosophy even further. As **Nicholas D. Matsakis and Felix S. Klock II** described in *"The Rust Language"* (2014) [7], the **borrow checker** enforces a core rule — at any point, a value may have either multiple *shared immutable references* (`&T`) or one *exclusive mutable reference* (`&mut T`), never both at once — shifting *memory safety* and *data-race freedom* from human discipline to compile-time verification without a *garbage collector*.
+
+The most notable consequence of the borrow checker is not merely fewer `use-after-free` bugs. It **directly shapes how programmers design data architectures**: rather than building complex pointer graphs where any component can retain and mutate shared references, developers separate *ownership*, favor one-way data flow, or store objects inside an *arena* / `Vec<T>` referenced by indices. The compiler nudges program architecture toward clarity up front.
+
+## Optimization risks: When compiler assumptions diverge from programmer intuition
+
+Deep optimization always operates under constraints. When a compiler is permitted to reason more broadly to emit faster code, what happens if source code violates the language's foundational rules?
+
+<Callout type="warning" title="Undefined Behavior (UB) is not merely 'unpredictable output'">
+In C and C++, **Undefined Behavior (UB)** does not simply mean a line produces a locally arbitrary value. As **John Regehr** [8] and **Chris Lattner** [9] emphasized, optimizing compilers rely on a strict rule: **a valid program never contains UB**. Consequently, the compiler may reason backward from that assumption and remove any branch that only matters when UB occurs.
+</Callout>
+
+Consider two classic C examples behind real-world security vulnerabilities (null checks after dereferencing are examined in detail by Regehr [8] and [Part 2/3](https://blog.llvm.org/2011/05/what-every-c-programmer-should-know_14.html) of Lattner's series, following Part 1/3 [9] introducing UB, signed overflow, and null dereferences):
+
+```c
+// Example 1: Null check AFTER dereferencing the pointer
+int read_value(int *ptr) {
+    int value = *ptr;    // If ptr == NULL, this is already UB
+    if (ptr == NULL) {   // Under -O2, the compiler concludes ptr CANNOT be NULL
+        return -1;       // => The entire check may be deleted
+    }
+    return value;
+}
+
+// Example 2: Signed integer overflow
+int check_overflow(int x) {
+    return (x + 1) < x;  // Signed overflow is UB in C/C++
+}
+```
+
+Compiling `check_overflow` with `-O2` on modern GCC and Clang removes both the addition and the comparison, leaving just two instructions returning `0`:
+
+```asm
+check_overflow:
+    xorl    %eax, %eax
+    retq
+```
+
+To anyone picturing a sequential CPU stepping line by line, both outcomes feel surprising. In Example 1, dereferencing `*ptr` implies `ptr` cannot be `NULL` in a valid program, allowing `-O2` to delete the subsequent null check — a pattern behind real-world kernel bugs analyzed in Regehr [8] and [Part 2/3](https://blog.llvm.org/2011/05/what-every-c-programmer-should-know_14.html) of Lattner's series. In Example 2, even though on *two's-complement* hardware (the standard signed-integer encoding on modern CPUs, where adding `1` to the maximum positive bit pattern `0111...1` carries into the sign bit to produce `1000...0`) `INT_MAX + 1` wraps around to `INT_MIN` at the instruction level, *signed integer overflow* in C/C++ is UB; because valid programs contain no UB, `(x + 1) < x` folds straight to `0` [8][9].
+
+The key takeaway is clear: in modern low-level languages, you **cannot write safe code merely by imagining instructions running sequentially**. You must respect the rules of the language's *abstract machine* — validate pointers *before* dereferencing and check bounds *before* adding.
+
+## What compilers still cannot do for you
+
+Even when compilers can turn a linear loop into closed-form arithmetic or prove the absence of *data races* in concurrent code, four fundamental boundaries still require human judgment:
+
+1. **Algorithmic complexity:** a compiler can speed up a loop body 4–8× via SIMD or remove redundant operations, yet it cannot turn an `O(n^2)` sort into `O(n log n)` or invent a hash table to replace a linear scan over a million items.
+2. **Data layout and cache locality:** on modern hardware, a single *cache miss* can cost as much as hundreds of integer additions. Organizing data as an **Array of Structures (AoS)** versus a **Structure of Arrays (SoA)** directly affects memory bandwidth, and compilers are rarely free to reorganize your public data layouts automatically.
+3. **Pointer aliasing:** in C, when a function accepts multiple pointers of the same type, the compiler must conservatively assume they might overlap in memory. In the loop below, writing to `a[i]` could overwrite `*b`, forcing the compiler to reload `*b` from memory every iteration instead of *hoisting* it into a register and *auto-vectorizing*:
+
+```c
+// Without restrict: a[i] might alias b, forcing a reload of *b each iteration
+void add_scalar(int *a, const int *b, int n) {
+    for (int i = 0; i < n; i++) {
+        a[i] += *b;
+    }
+}
+
+// With restrict (C99): promises a and b do not overlap -> unlocks register hoisting & SIMD
+void add_scalar_fast(int *restrict a, const int *restrict b, int n) {
+    for (int i = 0; i < n; i++) {
+        a[i] += *b;
+    }
+}
+```
+
+This is also why Rust's *aliasing XOR mutability* rule (`&mut [i32]` and `&i32` cannot overlap) does more than ensure *memory safety*: it feeds useful non-aliasing information straight to the LLVM optimizer [6][7].
+
+4. **Human readability:** compilers optimize code to run faster, yet they cannot choose clear names, draw sensible module boundaries, or explain *why* a business decision exists. Source code is still written first so teammates — and you six months later — can read and modify it safely.
+
+## Summary of the major shifts
+
+| Era / Milestone | Key compiler technology | How writing code changed | Manual work eliminated |
+| :--- | :--- | :--- | :--- |
+| **1950s** | A-0 (1952) [1], Autocode (1952), **FORTRAN** (1957) [2] | Think in math expressions rather than registers | Writing assembly for arithmetic and managing jump addresses |
+| **1970s** | **C**, Unix (1973) [3], **PCC** (1979) | Write for a portable *abstract machine* instead of one chip | Rewriting OS kernels and software from scratch per CPU |
+| **1966–2004** | CFG / *data-flow* [4], **SSA** (1991) [5], **LLVM** (2004) [6] | Prefer clear code, trusting optimization & *zero-cost abstractions* | `register` hints, `x << 1`, *manual loop unrolling* |
+| **2000s–2014+** | Modern static type systems, **Rust** *borrow checker* [7] | Encode *invariants* in types; design clear *ownership* | Tracking edge states and *memory safety* by discipline alone |
+| **UB risks** | Aggressive optimization under C/C++ standard rules [8][9] | Follow the formal language spec over sequential CPU intuition | Assuming UB always yields familiar hardware wraparound |
+
+## Closing thoughts
+
+Looking beyond **ahead-of-time (AOT)** compilation, the story keeps unfolding. **JIT compilers (*Just-In-Time*)** such as JVM HotSpot and V8 observe live behavior at runtime to optimize hot paths in dynamic languages like Java and JavaScript. In AI hardware and parallel computing, frameworks such as **XLA**, **Triton**, and **MLIR** play a role akin to FORTRAN and PCC before them: lowering high-level mathematical expressions onto GPUs and specialized accelerators.
+
+Across seven decades of computing, one pattern has remained consistent: **whenever hardware grows more complex, compilers step up a level to pave the way for the next generation of languages and coding styles**. We are not merely learning to use compiler tools — we are learning to write code in collaboration with them.
+
+## References
+
+1. [Grace Murray Hopper (1952), "The Education of a Computer", *Proceedings of the 1952 ACM National Meeting (Pittsburgh)*, pp. 243–249](https://doi.org/10.1145/609784.609818)
+2. [John Backus (1978), "The History of FORTRAN I, II, and III", *History of Programming Languages (HOPL-I)*, ACM SIGPLAN](https://doi.org/10.1145/800025.1198345)
+3. [Dennis M. Ritchie & Ken Thompson (1974), "The UNIX Time-Sharing System", *Communications of the ACM*, Vol. 17, No. 7, pp. 365–375](https://doi.org/10.1145/361011.361061)
+4. [Frances E. Allen (1970), "Control Flow Analysis", *ACM SIGPLAN Notices* (Proceedings of a Symposium on Compiler Optimization), Vol. 5, Issue 7, pp. 1–19](https://doi.org/10.1145/800028.808479)
+5. [Ron Cytron, Jeanne Ferrante, Barry K. Rosen, Mark N. Wegman & F. Kenneth Zadeck (1991), "Efficiently Computing Static Single Assignment Form and the Control Dependence Graph", *ACM Transactions on Programming Languages and Systems (TOPLAS)*, Vol. 13, No. 4, pp. 451–490](https://doi.org/10.1145/115372.115320)
+6. [Chris Lattner & Vikram Adve (2004), "LLVM: A Compilation Framework for Lifelong Program Analysis & Transformation", *Proceedings of the International Symposium on Code Generation and Optimization (CGO 2004)*](https://doi.org/10.1109/CGO.2004.1281665)
+7. [Nicholas D. Matsakis & Felix S. Klock II (2014), "The Rust Language", *ACM SIGAda Ada Letters* (HILT '14)](https://doi.org/10.1145/2663171.2663188)
+8. [John Regehr (2010), "A Guide to Undefined Behavior in C and C++, Part 1", *Embedded in Academia*](https://blog.regehr.org/archives/213)
+9. [Chris Lattner (2011), "What Every C Programmer Should Know About Undefined Behavior #1/3", *The LLVM Project Blog*](https://blog.llvm.org/2011/05/what-every-c-programmer-should-know.html)
+
+*Additional print and historical sources cited bibliographically in the text: Corrado Böhm's ETH Zürich Ph.D. thesis (1951, published 1954), Alick Glennie's Autocode for the Manchester Mark 1 (1952), Frances E. Allen's IBM report Program Optimization (1966), Stephen C. Johnson's A Tour Through the Portable C Compiler (UNIX Programmer's Manual, 7th Ed., Vol. 2A, 1979), Bjarne Stroustrup's The Design and Evolution of C++ (1994, zero-overhead principle), and Yaron Minsky's "Effective ML" / "Make illegal states unrepresentable" (2011).*

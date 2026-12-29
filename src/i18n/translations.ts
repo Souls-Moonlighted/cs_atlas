@@ -53,6 +53,14 @@ export const TAG_LABELS: Record<string, Record<Locale, string>> = {
     en: 'Computer Science',
     vi: 'Khoa học máy tính',
   },
+  compilers: {
+    en: 'Compilers',
+    vi: 'Trình biên dịch',
+  },
+  'programming-languages': {
+    en: 'Programming Languages',
+    vi: 'Ngôn ngữ lập trình',
+  },
 };
 
 export interface Translations {
