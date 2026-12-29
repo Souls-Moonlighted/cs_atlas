@@ -3,12 +3,24 @@ import { ArrowLeft, Bookmark, Trash2, X } from 'lucide-react';
 import { getArticleBySlug } from '../lib/articles';
 import { useEngagement } from '../lib/engagement';
 import { useLocale } from '../i18n/LocaleContext';
+import { usePageSeo } from '../lib/seo';
 import type { BilingualArticle } from '../types/article';
 import { ArticleCard } from '../components/articles/ArticleCard';
 
 export function BookmarksPage() {
   const { locale } = useLocale();
   const { bookmarkedSlugs, toggleBookmark, clearBookmarks } = useEngagement();
+
+  usePageSeo({
+    title: locale === 'vi' ? 'Bài viết đã lưu — CS Atlas' : 'Bookmarks — CS Atlas',
+    description:
+      locale === 'vi'
+        ? 'Danh sách các bài viết CS Atlas được lưu cục bộ ngay trên trình duyệt này để đọc lại.'
+        : 'Your saved CS Atlas articles, stored locally in this browser for later reading.',
+    path: '/bookmarks',
+    robots: 'noindex, nofollow',
+    locale,
+  });
 
   const savedArticles = bookmarkedSlugs
     .map((slug) => getArticleBySlug(slug))

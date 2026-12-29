@@ -1,9 +1,20 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Compass } from 'lucide-react';
 import { useLocale } from '../i18n/LocaleContext';
+import { usePageSeo } from '../lib/seo';
 
 export function NotFoundPage() {
   const { locale } = useLocale();
+
+  usePageSeo({
+    title: locale === 'vi' ? 'Không tìm thấy trang — CS Atlas' : 'Page Not Found — CS Atlas',
+    description:
+      locale === 'vi'
+        ? 'Không tìm thấy trang bạn yêu cầu trên CS Atlas.'
+        : 'The requested page could not be found on CS Atlas.',
+    robots: 'noindex, nofollow',
+    locale,
+  });
 
   return (
     <div className="container not-found-page">

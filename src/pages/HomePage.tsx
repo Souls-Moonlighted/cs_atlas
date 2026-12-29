@@ -8,6 +8,7 @@ import {
 } from '../lib/articles';
 import { useEngagement } from '../lib/engagement';
 import { useLocale } from '../i18n/LocaleContext';
+import { usePageSeo } from '../lib/seo';
 import { SearchAndFilterBar, type SortOption } from '../components/articles/SearchAndFilterBar';
 import { ArticleCard } from '../components/articles/ArticleCard';
 
@@ -15,6 +16,21 @@ export function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { locale } = useLocale();
   const { getLikeCount } = useEngagement();
+
+  usePageSeo({
+    title:
+      locale === 'vi'
+        ? 'CS Atlas — Ghi chép về Khoa học Máy tính'
+        : 'CS Atlas — Notes on Computer Science',
+    description:
+      locale === 'vi'
+        ? 'Nơi chia sẻ các bài viết song ngữ Anh–Việt về thuật toán, kiến trúc máy tính, hệ thống phân tán và nhiều chủ đề khoa học máy tính — kèm minh họa trực quan.'
+        : 'A personal bilingual publication covering algorithms, computer architecture, distributed systems, and more — pairing clear explanations with interactive visualizations.',
+    path: '/',
+    type: 'website',
+    robots: 'index, follow',
+    locale,
+  });
 
   const [query, setQuery] = useState('');
   const [interactiveOnly, setInteractiveOnly] = useState(false);

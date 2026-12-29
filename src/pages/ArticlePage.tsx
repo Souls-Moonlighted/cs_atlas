@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MDXProvider } from '@mdx-js/react';
 import {
@@ -15,6 +15,7 @@ import {
   resolveArticleEntry,
 } from '../lib/articles';
 import { useLocale } from '../i18n/LocaleContext';
+import { buildCanonicalUrl, SITE_NAME, SITE_URL, usePageSeo } from '../lib/seo';
 import { mdxComponents } from '../components/mdx/MdxComponents';
 import { ReadingProgress } from '../components/articles/ReadingProgress';
 import { TableOfContents } from '../components/articles/TableOfContents';
@@ -39,14 +40,63 @@ export function ArticlePage() {
     return getRelatedArticles(article.slug, 3);
   }, [article]);
 
-  useEffect(() => {
-    if (resolved) {
-      document.title = `${resolved.entry.frontmatter.title} — CS Atlas`;
+  const publishedAt =
+    article && resolved ? resolved.entry.frontmatter.publishedAt || article.publishedAt : undefined;
+  const rawUpdatedAt =
+    article && resolved ? resolved.entry.frontmatter.updatedAt ?? article.updatedAt : undefined;
+  const hasUpdatedDate = Boolean(
+    rawUpdatedAt && rawUpdatedAt.trim().length > 0 && rawUpdatedAt !== publishedAt
+  );
+  const modifiedTime = hasUpdatedDate && rawUpdatedAt ? rawUpdatedAt : undefined;
+  const seoDescription = resolved
+    ? resolved.entry.frontmatter.summary || resolved.entry.frontmatter.subtitle
+    : '';
+  const canonicalPath = article ? `/articles/${article.slug}` : undefined;
+  const articleKeywords = resolved?.entry.frontmatter.keywords;
+
+  const jsonLd = useMemo<Record<string, unknown> | null>(() => {
+    if (!article || !resolved || !publishedAt) {
+      return null;
     }
-    return () => {
-      document.title = 'CS Atlas — Computer Science Essays & Visual Guides';
+
+    const data: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: resolved.entry.frontmatter.title,
+      description: seoDescription,
+      datePublished: publishedAt,
+      inLanguage: resolved.resolvedLocale,
+      url: buildCanonicalUrl(`/articles/${article.slug}`),
+      publisher: {
+        '@type': 'Organization',
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+      },
     };
-  }, [resolved]);
+
+    if (modifiedTime) {
+      data.dateModified = modifiedTime;
+    }
+
+    if (articleKeywords && articleKeywords.length > 0) {
+      data.keywords = articleKeywords;
+    }
+
+    return data;
+  }, [article, resolved, publishedAt, seoDescription, modifiedTime, articleKeywords]);
+
+  usePageSeo({
+    enabled: Boolean(article && resolved),
+    title: resolved ? `${resolved.entry.frontmatter.title} — ${SITE_NAME}` : SITE_NAME,
+    description: seoDescription,
+    path: canonicalPath,
+    type: 'article',
+    robots: 'index, follow',
+    locale: resolved?.resolvedLocale,
+    publishedTime: publishedAt,
+    modifiedTime,
+    jsonLd,
+  });
 
   if (!article || !resolved) {
     return <NotFoundPage />;
@@ -54,12 +104,7 @@ export function ArticlePage() {
 
   const { entry, isFallback, resolvedLocale } = resolved;
   const { frontmatter, Component } = entry;
-
-  const publishedAt = frontmatter.publishedAt || article.publishedAt;
-  const rawUpdatedAt = frontmatter.updatedAt ?? article.updatedAt;
-  const hasUpdatedDate = Boolean(
-    rawUpdatedAt && rawUpdatedAt.trim().length > 0 && rawUpdatedAt !== publishedAt
-  );
+  const displayPublishedAt = publishedAt ?? article.publishedAt;
 
   return (
     <div className="article-page">
@@ -93,7 +138,7 @@ export function ArticlePage() {
               <span className="article-meta-label">
                 {locale === 'vi' ? 'Đăng ngày' : 'Published'}
               </span>
-              <time dateTime={publishedAt}>{formatDate(publishedAt, locale)}</time>
+              <time dateTime={displayPublishedAt}>{formatDate(displayPublishedAt, locale)}</time>
             </span>
 
             {hasUpdatedDate && rawUpdatedAt && (

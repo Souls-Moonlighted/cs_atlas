@@ -8,10 +8,22 @@ import {
 } from 'lucide-react';
 import { useLocale } from '../i18n/LocaleContext';
 import { ALL_ARTICLES } from '../lib/articles';
+import { usePageSeo } from '../lib/seo';
 
 export function AboutPage() {
   const { locale } = useLocale();
   const isVi = locale === 'vi';
+
+  usePageSeo({
+    title: isVi ? 'Giới thiệu — CS Atlas' : 'About — CS Atlas',
+    description: isVi
+      ? 'Trang web cá nhân chia sẻ các bài viết song ngữ về đa dạng chủ đề trong khoa học máy tính, từ lịch sử, lý thuyết đến hệ thống và mô phỏng tương tác.'
+      : 'A personal blog sharing bilingual articles across diverse topics in computer science, from history and theory to systems and interactive visualizations.',
+    path: '/about',
+    type: 'website',
+    robots: 'index, follow',
+    locale,
+  });
   const interactiveCount = ALL_ARTICLES.filter((a) => a.hasInteractive).length;
 
   const features = isVi

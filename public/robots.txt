@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /bookmarks
+Disallow: /api/
+
+Sitemap: https://cs-atlas-cvt.pages.dev/sitemap.xml
