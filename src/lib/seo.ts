@@ -30,6 +30,26 @@ export interface PageSeoOptions {
 
 const PAGE_JSONLD_SELECTOR = 'script[type="application/ld+json"][data-seo-jsonld="page"]';
 
+let activeSsrCollector: ((options: PageSeoOptions) => void) | null = null;
+
+export function runWithSeoCollector<T>(renderFn: () => T): {
+  result: T;
+  seo: PageSeoOptions | null;
+} {
+  const previousCollector = activeSsrCollector;
+  let captured: PageSeoOptions | null = null;
+  activeSsrCollector = (opts) => {
+    captured = opts;
+  };
+  let result: T;
+  try {
+    result = renderFn();
+  } finally {
+    activeSsrCollector = previousCollector;
+  }
+  return { result, seo: captured };
+}
+
 function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
   let element = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
   if (!element) {
@@ -73,6 +93,10 @@ export function usePageSeo(options: PageSeoOptions): void {
   } = options;
 
   const jsonLdString = jsonLd ? JSON.stringify(jsonLd) : '';
+
+  if (enabled && activeSsrCollector !== null) {
+    activeSsrCollector(options);
+  }
 
   useEffect(() => {
     if (!enabled) {
