@@ -23,3 +23,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local draft articles (kept on machine, excluded from git & production builds)
+src/content/drafts/

@@ -1,0 +1,481 @@
+/* ==========================================================================
+   FIG 01 — Struct Memory Layout & Padding Lab
+   Palette- and theme-reactive across all 5 palettes × Light / Dark modes
+   ========================================================================== */
+
+.sl-metric-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.32rem;
+}
+
+.sl-metric-pct {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.sl-metric-inline.is-zero {
+  color: var(--success);
+}
+
+.sl-metric-inline.is-padded {
+  color: var(--warning);
+}
+
+/* Legend swatches */
+.sl-sw-data {
+  background: color-mix(in srgb, var(--viz-node-1) 24%, var(--bg-elevated));
+  border-color: color-mix(in srgb, var(--viz-node-1) 60%, var(--border));
+}
+
+.sl-sw-internal {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--warning) 20%, var(--bg-elevated)),
+    color-mix(in srgb, var(--warning) 20%, var(--bg-elevated)) 3px,
+    var(--surface) 3px,
+    var(--surface) 6px
+  );
+  border-color: color-mix(in srgb, var(--warning) 56%, var(--border));
+}
+
+.sl-sw-trailing {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--text-muted) 18%, var(--bg-elevated)),
+    color-mix(in srgb, var(--text-muted) 18%, var(--bg-elevated)) 3px,
+    var(--surface) 3px,
+    var(--surface) 6px
+  );
+  border-color: var(--border-strong);
+  border-style: dashed;
+}
+
+/* Interactive struct editor */
+.sl-editor {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 0.68rem 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  min-width: 0;
+}
+
+.sl-editor-head,
+.sl-editor-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sl-brace-line {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  padding: 0;
+  border: 0;
+}
+
+.sl-field-count {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.sl-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+  padding-left: 0.9rem;
+}
+
+.sl-field-row {
+  --field-color: var(--viz-node-0);
+  display: grid;
+  grid-template-columns: 10px 104px 32px minmax(92px, 1fr) auto;
+  align-items: center;
+  gap: 0.52rem;
+  padding: 0.34rem 0.5rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+  min-width: 0;
+}
+
+.sl-field-row.is-highlighted {
+  border-color: color-mix(in srgb, var(--field-color) 68%, var(--border));
+  background: color-mix(in srgb, var(--field-color) 8%, var(--bg-elevated));
+}
+
+.sl-field-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--field-color) 62%, var(--bg-elevated));
+  border: 1px solid var(--field-color);
+  flex-shrink: 0;
+}
+
+.sl-type-select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.24rem 0.36rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.sl-type-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.sl-field-name {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.sl-offset-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  justify-self: end;
+}
+
+.sl-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.sl-icon-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.sl-icon-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.sl-icon-btn.is-remove:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--danger);
+}
+
+.sl-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.sl-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Byte-by-byte memory map */
+.sl-map-panel {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 0.72rem 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.56rem;
+  min-width: 0;
+}
+
+.sl-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.sl-map-title {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+}
+
+.sl-clear-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 0.14rem 0.48rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.sl-clear-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.sl-grid-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sl-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 400px;
+}
+
+.sl-grid-header,
+.sl-grid-row {
+  display: grid;
+  grid-template-columns: 44px repeat(8, minmax(0, 1fr));
+  gap: 0.28rem;
+  align-items: stretch;
+}
+
+.sl-col-offset,
+.sl-col-head {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  padding-bottom: 0.14rem;
+}
+
+.sl-col-offset {
+  text-align: right;
+  padding-right: 0.28rem;
+}
+
+.sl-row-offset {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 0.28rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sl-cell {
+  --field-color: var(--viz-node-0);
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.08rem;
+  min-height: 44px;
+  padding: 0.2rem 0.12rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.14s ease, box-shadow 0.14s ease,
+    background-color 0.14s ease;
+  min-width: 0;
+}
+
+.sl-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  z-index: 2;
+}
+
+.sl-cell.is-data {
+  background: color-mix(in srgb, var(--field-color) 18%, var(--bg-elevated));
+  border-color: color-mix(in srgb, var(--field-color) 52%, var(--border));
+}
+
+.sl-cell.is-data.is-field-active {
+  background: color-mix(in srgb, var(--field-color) 28%, var(--bg-elevated));
+  border-color: var(--field-color);
+}
+
+.sl-cell.is-internal-pad {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--warning) 18%, var(--bg-elevated)),
+    color-mix(in srgb, var(--warning) 18%, var(--bg-elevated)) 4px,
+    var(--surface) 4px,
+    var(--surface) 8px
+  );
+  border-color: color-mix(in srgb, var(--warning) 50%, var(--border));
+  color: var(--text-secondary);
+}
+
+.sl-cell.is-trailing-pad {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--text-muted) 15%, var(--bg-elevated)),
+    color-mix(in srgb, var(--text-muted) 15%, var(--bg-elevated)) 4px,
+    var(--surface) 4px,
+    var(--surface) 8px
+  );
+  border-color: var(--border-strong);
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.sl-cell.is-unused {
+  background: transparent;
+  border-style: dotted;
+  border-color: color-mix(in srgb, var(--border) 60%, transparent);
+  cursor: default;
+}
+
+.sl-cell.is-hovered {
+  z-index: 1;
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+.sl-cell.is-selected {
+  z-index: 2;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.sl-cell.is-internal-pad.is-selected {
+  border-color: var(--warning);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--warning) 22%, transparent);
+}
+
+.sl-cell-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.sl-cell.is-internal-pad .sl-cell-label,
+.sl-cell.is-trailing-pad .sl-cell-label {
+  font-size: 0.64rem;
+  font-weight: 600;
+}
+
+.sl-cell-offset {
+  font-size: 0.61rem;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+/* Single-line inspector */
+.sl-inspector {
+  padding: 0.48rem 0.66rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-size: 0.78rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sl-inspector code {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.04rem 0.28rem;
+}
+
+.sl-inspector.is-internal {
+  border-color: color-mix(in srgb, var(--warning) 48%, var(--border));
+  background: color-mix(in srgb, var(--warning) 7%, var(--bg-elevated));
+}
+
+.sl-inspector.is-trailing {
+  border-color: var(--border-strong);
+  border-style: dashed;
+}
+
+.sl-inspector.is-data {
+  border-color: color-mix(in srgb, var(--accent-2) 40%, var(--border));
+}
+
+/* Responsive */
+@media (max-width: 560px) {
+  .sl-telemetry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sl-field-list {
+    padding-left: 0.35rem;
+  }
+
+  .sl-field-row {
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'swatch type actions'
+      'name offset offset';
+    gap: 0.34rem 0.45rem;
+    padding: 0.42rem 0.48rem;
+  }
+
+  .sl-field-swatch {
+    grid-area: swatch;
+  }
+
+  .sl-type-select {
+    grid-area: type;
+  }
+
+  .sl-row-actions {
+    grid-area: actions;
+  }
+
+  .sl-field-name {
+    grid-area: name;
+  }
+
+  .sl-offset-badge {
+    grid-area: offset;
+    justify-self: end;
+  }
+}

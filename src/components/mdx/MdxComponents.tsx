@@ -22,7 +22,10 @@ import { useLocale } from '../../i18n/LocaleContext';
 import {
   CacheLocalityVisualizer,
   ConsistentHashRing,
+  FloatFormatsComparator,
   PathfindingAtlas,
+  StructLayoutLab,
+  TwosComplementLab,
 } from '../visualizations';
 
 export type CalloutType = 'note' | 'tip' | 'insight' | 'warning';
@@ -295,4 +298,7 @@ export const mdxComponents = {
   PathfindingAtlas,
   CacheLocalityVisualizer,
   ConsistentHashRing,
+  TwosComplementLab,
+  FloatFormatsComparator,
+  StructLayoutLab,
 };

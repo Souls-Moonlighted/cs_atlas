@@ -27,10 +27,18 @@ const mdxPlugin = {
   }),
 } as unknown as PluginOption;
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, '.', '');
   return {
     base: env.VITE_BASE_PATH || '/',
     plugins: [mdxPlugin, react()],
+    resolve: {
+      alias: {
+        'virtual:draft-articles':
+          command === 'serve'
+            ? '/src/lib/draftArticles.dev.ts'
+            : '/src/lib/draftArticles.prod.ts',
+      },
+    },
   };
 });

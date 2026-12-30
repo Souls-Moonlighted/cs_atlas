@@ -1,0 +1,272 @@
+---
+slug: "bits-and-bytes"
+locale: "en"
+title: "Bits and Bytes: From Information Units to Memory Architecture"
+subtitle: "From Shannon's two-state measure of information and the history of the 8-bit byte to how memory, bit manipulation, storage units, and error-correcting codes work on real hardware."
+summary: "A comprehensive look at bits and bytes: Tukey and Shannon's definitions, the historical convergence on the 8-bit byte from Project Stretch and IBM System/360 to ASCII and 1970s microprocessors, byte-addressable memory and alignment, bitmask techniques, KB vs. KiB and Mbps vs. MB/s, and the mechanisms protecting data from physical bit flips."
+publishedAt: "2026-12-30"
+tags: ["computer-architecture", "systems", "history", "computer-science"]
+category: "Computer Architecture & Systems"
+readingTime: 11
+featured: true
+hasInteractive: true
+keywords: ["bit", "byte", "octet", "shannon", "buchholz", "system/360", "ascii", "alignment", "bitmask", "kib", "ecc", "rowhammer"]
+---
+
+Every kind of data in a modern computer — from source code, images, and audio to network packets and machine instructions — ultimately reduces to sequences of **bits** holding only two values: `0` and `1`. Yet when programmers inspect file sizes, declare types in C, or check RAM (random-access memory) capacity, the fundamental unit that keeps appearing is the **byte**, not the bit.
+
+That division of labor is no accident. Bits are well suited for measuring information and representing noise-tolerant physical states, while bytes offer a practical compromise for processors to address memory, store characters, and move structured data.
+
+This article walks through six main topics: the theoretical origin and physical realization of the bit; the historical convergence on the 8-bit byte; byte-addressable memory and alignment; bit-level manipulation techniques; the origins of confusion between KB and KiB or Mbps and MB/s; and finally, how byte sequences are interpreted alongside the physical limits that cause bit flips in memory.
+
+## Bits: From Information Measure to Physical State
+
+Long before becoming a familiar hardware unit, the **bit** began as a mathematical concept for quantifying information. On January 9, 1947, **John W. Tukey** used the term *bit* — short for *binary digit* — in an internal Bell Labs memorandum. The following year, in his foundational paper *"A Mathematical Theory of Communication"* (July 1948) [1], **Claude E. Shannon** formally introduced the term into information theory and credited its origin:
+
+> "If the base 2 is used the resulting units may be called binary digits, or more briefly bits, a word suggested by J. W. Tukey."
+
+In Shannon's mathematical framework, the bit measures ***entropy*** (the average uncertainty of an information source): a choice between two equally likely possibilities carries exactly 1 bit of information. Shannon also directly analyzed two-state elements such as *relays* and *flip-flops* as the physical basis for storing and transmitting those binary digits [1].
+
+In electronic engineering, two-state systems hold a major advantage through a wide ***noise margin***. If a wire encodes `0` and `1` with two widely separated voltage bands — say, near `0 V` and near the supply voltage `V_DD` — minor line attenuation, thermal fluctuations, or electromagnetic noise will not push the signal across the decision threshold. Storing 10 distinct voltage levels on the same analog wire to match base 10 would sharply narrow the gap between adjacent levels, making circuits far more vulnerable to noise and requiring more complex, power-hungry comparators.
+
+On real hardware, the two logical states `0` and `1` are implemented with different physical mechanisms across the system stack:
+
+- **CMOS logic circuits (complementary metal-oxide-semiconductor):** Represent bits using high or low voltage levels at transistor gates; operating at the voltage extremes minimizes static leakage current when circuits are idle.
+- **DRAM (dynamic memory using capacitors in main memory):** Stores each bit as the presence or near-absence of electrical charge on a microscopic capacitor. Because charge leaks away over time, the memory controller must periodically read and *refresh* every cell.
+- **HDDs (magnetic hard disk drives):** Encode bits in the magnetic orientation of microscopic regions on a spinning platter, retaining data without power.
+- **SSDs (solid-state drives) using flash memory:** Store trapped electrical charge inside an insulating layer within each cell. To increase density, flash memory divides a single cell into multiple threshold voltage levels: `SLC`, `MLC`, `TLC`, and `QLC` (storing 1, 2, 3, and 4 bits per cell, respectively). The trade-off is that more levels per cell narrow the noise margin, raising write latency and reducing program–erase endurance.
+- **Optical and radio links:** Represent bits through light-pulse intensity, or the phase, frequency, or amplitude of a carrier wave. Modern wideband channels pack multiple bits into a single transmitted symbol using multi-level modulation.
+
+## Why Does a Byte Have 8 Bits?
+
+No law of physics forces a byte to contain 8 bits. In fact, byte widths varied widely before settling on today's 8-bit standard.
+
+### The Origin of *Byte* in IBM Project Stretch (1956)
+
+The term **byte** was coined by **Werner Buchholz** in June 1956 during the design of the IBM 7030 computer (*Project Stretch*). The earliest primary record is *Stretch Memo No. 39G*, dated June 11, 1956. Buchholz later formalized the term in *Planning a Computer System: Project Stretch* (1962) and recounted its origin in a letter to *BYTE* magazine (1977).
+
+<Callout type="note" title="A byte was not originally 8 bits">
+In the June 11, 1956 memorandum, Buchholz defined a *byte* as a group of **1 to 6 bits**, describing variable-sized bit clusters shifted through a bit-shift matrix. Expanding the byte width to 8 bits was only considered later in August–September 1956 during the Stretch project. He also deliberately spelled it `byte` rather than `bite` to prevent it from being misread or corrupted into `bit` in written communication.
+</Callout>
+
+### Diversity Before the 1960s
+
+In early computing, systems chose their ***word*** size (a hardware term — distinct from a linguistic word — referring to the basic unit of data a processor operates on in a single instruction or holds in a general-purpose register) and character width according to their own engineering needs:
+
+- **IBM 704 (1954) and IBM 7090 (1959):** Used a 36-bit *word*, typically packing six 6-bit characters in BCD (binary-coded decimal) format — enough for uppercase letters, digits, and basic punctuation.
+- **CDC 6600 (1964):** Used a 60-bit *word*, holding exactly ten 6-bit *Display Code* characters.
+- **DEC PDP-6 (1964) and PDP-10 (announced 1966, delivered 1967):** Used a 36-bit *word* while supporting variable-width byte pointers from 1 to 36 bits directly in the instruction set (`LDB`, `DPB`).
+
+Traces of that varied era remain in two foundational standards still in widespread use. First, the **C11 standard (ISO/IEC 9899:2011, Draft N1570)** [6] defines a byte as an addressable unit of data storage large enough to hold the basic execution character set (Clause 3.6), guarantees `sizeof(char) == 1` (Clause 6.5.3.4), yet specifies only the lower bound `CHAR_BIT >= 8` (Clause 5.2.4.2.1) rather than requiring exactly 8. Some specialized digital signal processors still set `CHAR_BIT` to 16 or 32. Second, the **IPv4** protocol specification in **RFC 791 (1981)** [4] avoids the term *byte* for on-the-wire packet formats and uses ***octet*** (a group of exactly 8 bits) instead, removing any ambiguity across different hardware architectures.
+
+### Convergence on the 8-Bit Byte
+
+Four technical and market forces pushed the industry toward 8 bits:
+
+1. **IBM System/360 (1964):** In the classic paper detailing the System/360 architecture [2], **Gene Amdahl**, **Gerrit Blaauw**, and **Fred Brooks** devoted a section to comparing 6-bit versus 4/8-bit character sizes. They rejected a pure 6-bit scheme because it lacked space for uppercase letters, lowercase letters, digits, and control symbols together. System/360 chose an 8-bit byte to represent **EBCDIC** (an 8-bit character encoding developed by IBM for mainframes), support *packed BCD* (two 4-bit decimal digits packed neatly into one byte), and keep sizes aligned to powers of 2.
+2. **7-bit ASCII (1963–1968):** **ASCII** (American Standard Code for Information Interchange, using 7 bits for 128 characters) began as ASA X3.4-1963, was revised in USASI X3.4-1968, and was adopted by the US federal government in FIPS PUB 1 (November 1968) [3]. Because 7 is not a power of 2, placing each ASCII character inside an 8-bit frame yielded a more uniform memory layout while leaving the eighth bit available for parity checking or extended character sets.
+3. **8-bit microprocessors of the 1970s:** Mass-market processors such as the **Intel 8008** (April 1972, 16 KiB address space), **Intel 8080** (April 1974, 64 KiB), and **Motorola 6800** (announced March 1974, shipped commercially late 1974) brought 8-bit data buses and registers into personal computers and embedded devices. The software ecosystem built around them cemented the 8-bit convention as the mainstream default.
+4. **Convenience of powers of 2:** Because `8 = 2^3`, a bit position within a byte is addressed cleanly in 3 bits. An 8-bit byte also splits evenly into two ***nibbles*** (4-bit groups, each matching one base 16 digit). As a result, every byte value from `0` to `255` fits concisely into two hexadecimal digits (`0x00` to `0xff`) rather than an unwieldy 8-digit binary string.
+
+## Byte-Addressable Memory, Words, and Alignment
+
+On modern general-purpose computer architectures, this article assumes the standard convention **`1 byte = 8 bits`**. In this model, RAM is organized as a linear sequence of storage locations where each distinct address points to exactly one byte — known as ***byte-addressable*** memory.
+
+Systems avoid addressing every individual bit (*bit-addressable* memory) because of addressing overhead. For a fixed address-register width (such as 32 or 64 bits), addressing individual bits would consume 3 extra bits just to select a position within a byte (`log_2(8) = 3`), cutting the maximum addressable space to one-eighth. Moreover, most software operates on ASCII characters, 32-bit or 64-bit integers, or floating-point values rather than fetching lone bits from main memory. When individual bits are needed, the processor loads the enclosing byte or *word* into a register and extracts them with bitwise instructions.
+
+From smallest to largest, modern memory systems form a clear hierarchy:
+
+- **Bit (1 bit):** The smallest unit of information, holding `0` or `1`.
+- **Nibble (4 bits):** Half a byte, corresponding to one base 16 digit (`0`–`f`).
+- **Byte (8 bits):** The smallest addressable unit of main memory, representing `2^8 = 256` states (`0x00`–`0xff`).
+- **Word (typically 32 or 64 bits):** The natural register and computation width on common architectures today (for example, `x86-64` and `AArch64` use a 64-bit, or 8-byte, architectural *word*).
+- **Cache line (typically 64 bytes):** The unit of data transfer between RAM and the processor cache.
+- **Page (commonly 4,096 bytes, or 4 KiB):** The unit of virtual memory management and access-permission enforcement in the operating system.
+
+Byte addressing leads directly to two important concepts in systems programming: ***alignment*** (placing a value at a memory address divisible by its natural alignment requirement) and ***struct padding*** (unused bytes inserted by the compiler between or after struct members to preserve *alignment*). Processors typically fetch memory in aligned *word* or *cache line* chunks; if an 8-byte integer straddles two chunks, the hardware may have to perform two reads and merge the result, or raise a fault on stricter architectures.
+
+The interactive lab below lets you reorder and change fields in a C11 `struct` (using natural alignment rules on `x86-64` / `AArch64` with `CHAR_BIT = 8`) to inspect each field's ***offset*** (byte displacement from the start of the `struct`), padding regions, and total `sizeof`:
+
+<StructLayoutLab />
+
+In `struct Padded`, after the 1-byte field `a` at offset `0`, the compiler inserts 7 padding bytes so that `b` (type `uint64_t`, requiring 8-byte *alignment*) begins at offset `8`. After the 1-byte field `c` at offset `16`, the compiler appends another 7 bytes of trailing padding so the total size is a multiple of 8 — ensuring consecutive elements in an array stay properly aligned. Moving `b` to the front in `struct Compact` places `a` and `c` side by side at offsets `8` and `9`, requiring only 6 trailing padding bytes and shrinking the struct from 24 bytes to 16 bytes — saving 8 bytes per element without changing any field type.
+
+## Bit-Level Manipulation and Packing Information
+
+Even though memory is byte-addressable, systems software and protocols routinely pack multiple sub-byte fields into a single register or packet ***header*** (the leading control section of a packet):
+
+- **Access permissions and status flags:** Unix-style read/write/execute (`rwx`) permissions take exactly 3 bits per class (owner, group, and others). A single 8-bit byte easily holds both status flags and small configuration fields.
+- **Network packet headers:** IPv4 packs two 4-bit fields — *Version* and *IHL* (header length) — into its very first byte [4], while **TCP** (Transmission Control Protocol) groups multiple 1-bit control flags (`SYN`, `ACK`, `FIN`, `RST`, and others) into a single flags field.
+- **Self-synchronizing prefix bits in UTF-8:** **UTF-8** (a variable-length 1-to-4-byte encoding for Unicode) uses the leading bits of each byte as structural markers (`0xxxxxxx`, `110xxxxx`, `1110xxxx`, `11110xxx`, and `10xxxxxx` for continuation bytes) [5].
+
+To read and update a single bit or a ***bitfield*** (a contiguous group of bits inside an integer) without disturbing neighboring bits, programmers pair a ***bitmask*** with the bitwise operators `&` (AND), `|` (OR), `^` (XOR), `~` (NOT), and shifts `<<`, `>>`. The C11 program `bitwise.c` below stores 3 `rwx` flags in bits `0..2` and a 3-bit unsigned integer field (`level`, values `0..7`) in bits `3..5` of a single `uint8_t`:
+
+```c
+#include <stdint.h>
+#include <stdio.h>
+
+/* Bits 0..2: Unix-style rwx permission flags. */
+#define PERM_EXEC  ((uint8_t)(1u << 0))
+#define PERM_WRITE ((uint8_t)(1u << 1))
+#define PERM_READ  ((uint8_t)(1u << 2))
+
+/* Bits 3..5: 3-bit level field (values 0..7). */
+#define LEVEL_SHIFT 3u
+#define LEVEL_BITS  0x07u
+#define LEVEL_MASK  ((uint8_t)(LEVEL_BITS << LEVEL_SHIFT))
+
+static uint8_t set_level(uint8_t flags, uint8_t level) {
+    uint8_t cleared = (uint8_t)(flags & (uint8_t)~LEVEL_MASK);
+    uint8_t shifted = (uint8_t)((level & LEVEL_BITS) << LEVEL_SHIFT);
+    return (uint8_t)(cleared | shifted);
+}
+
+static uint8_t get_level(uint8_t flags) {
+    return (uint8_t)((flags & LEVEL_MASK) >> LEVEL_SHIFT);
+}
+
+static void print_binary(uint8_t value) {
+    for (int i = 7; i >= 0; i--) {
+        putchar(((value >> i) & 1u) ? '1' : '0');
+    }
+}
+
+static void print_state(const char *label, uint8_t flags) {
+    printf("%-16s 0x%02x  ", label, flags);
+    print_binary(flags);
+    printf("  %c%c%c  level=%u\n",
+           (flags & PERM_READ)  ? 'r' : '-',
+           (flags & PERM_WRITE) ? 'w' : '-',
+           (flags & PERM_EXEC)  ? 'x' : '-',
+           get_level(flags));
+}
+
+int main(void) {
+    uint8_t flags = (uint8_t)(PERM_READ | PERM_WRITE);
+    print_state("initial:", flags);
+
+    flags |= PERM_EXEC;                /* set EXEC */
+    print_state("after |= EXEC:", flags);
+
+    flags &= (uint8_t)~PERM_WRITE;     /* clear WRITE */
+    print_state("after &= ~WRITE:", flags);
+
+    flags ^= PERM_EXEC;                /* toggle EXEC */
+    print_state("after ^= EXEC:", flags);
+
+    flags = set_level(flags, 5u);      /* pack 3-bit value 5 (101 in base 2) */
+    print_state("after level=5:", flags);
+
+    flags = set_level(flags, 2u);      /* overwrite level without touching rwx */
+    print_state("after level=2:", flags);
+
+    printf("has READ? %s\n", (flags & PERM_READ) ? "yes" : "no");
+    printf("has EXEC? %s\n", (flags & PERM_EXEC) ? "yes" : "no");
+
+    return 0;
+}
+```
+
+Program output:
+
+```text
+initial:         0x06  00000110  rw-  level=0
+after |= EXEC:   0x07  00000111  rwx  level=0
+after &= ~WRITE: 0x05  00000101  r-x  level=0
+after ^= EXEC:   0x04  00000100  r--  level=0
+after level=5:   0x2c  00101100  r--  level=5
+after level=2:   0x14  00010100  r--  level=2
+has READ? yes
+has EXEC? no
+```
+
+The key detail in `set_level` is clearing the old field (`flags & ~LEVEL_MASK`) before OR-ing in the new value, while masking the input with `level & LEVEL_BITS` so it cannot spill into bits `6..7`. As a result, the `r--` state in the lower three bits stays completely intact when `level` changes from `5` (`101` in base 2) to `2` (`010` in base 2).
+
+## KB vs. KiB and Mbps vs. MB/s: Why Units Get Confused
+
+Two of the most common misunderstandings in storage and networking specs stem from prefix conventions and the distinction between bits and bytes.
+
+### SI Decimal Prefixes vs. IEC Binary Prefixes
+
+In **SI** (the International System of Units), the prefixes `kilo` (`k`), `mega` (`M`), `giga` (`G`), `tera` (`T`), and `peta` (`P`) represent powers of `1000` (`10^3`, `10^6`, `10^9`, `10^12`, `10^15`). Because register sizes and address decoders in computer memory naturally follow powers of 2, early software reused those same prefixes to mean powers of `1024 = 2^10`, taking advantage of how close `1024` is to `1000`.
+
+To end the growing discrepancy at gigabyte and terabyte scales, the **IEC** (International Electrotechnical Commission) standardized binary prefixes in **IEC 60027-2 Amendment 2** (approved December 1998, published January 1999) [7]: `kibi` (`Ki = 2^10`), `mebi` (`Mi = 2^20`), `gibi` (`Gi = 2^30`), `tebi` (`Ti = 2^40`), and `pebi` (`Pi = 2^50`). These definitions were folded into IEC 80000-13:2008, which was later canceled and replaced by **IEC 80000-13:2025** (Edition 2.0, published February 2025, adding higher-order binary prefixes) [8].
+
+The gap between the two systems compounds at every prefix step:
+
+| Unit pair | SI value (bytes) | IEC value (bytes) | IEC / SI ratio | IEC larger than SI |
+| :--- | ---: | ---: | ---: | ---: |
+| KB / KiB | `1,000` | `1,024` | `1.024000` | `+2.40%` |
+| MB / MiB | `1,000,000` | `1,048,576` | `1.048576` | `+4.86%` |
+| GB / GiB | `1,000,000,000` | `1,073,741,824` | `1.073742` | `+7.37%` |
+| TB / TiB | `1,000,000,000,000` | `1,099,511,627,776` | `1.099512` | `+9.95%` |
+| PB / PiB | `1,000,000,000,000,000` | `1,125,899,906,842,624` | `1.125900` | `+12.59%` |
+
+This is why a drive labeled `1 TB` appears as roughly `931 GiB` in some operating systems. Storage manufacturers measure in SI, so `1 TB = 10^12 bytes = 1,000.00 GB`. When an operating system divides that total by `1024^3 = 1,073,741,824`, it reports `10^12 / 1024^3 ≈ 931.32 GiB` (`0.9095 TiB`), even if the interface still displays the older label "GB". Conversely, a true `1 TiB` equals about `1,099.51 GB` in decimal units.
+
+<Callout type="tip" title="Lowercase b vs. uppercase B">
+By standard technical convention, lowercase **`b`** stands for **bit** and uppercase **`B`** stands for **byte** (`1 B = 8 b`). Networking and telecommunications rate links in bits per second (such as `Mbps` and `Gbps`) because physical media carry serial bit streams with framing headers and error control; filesystems and storage measure throughput in bytes per second (`MB/s`, `GB/s`). Theoretically, a `100 Mbps` link tops out at `100 / 8 = 12.5 MB/s` (in decimal units) before subtracting protocol overhead.
+</Callout>
+
+## Interpreting Bytes and the Physical Limits of Bits
+
+A byte stored in RAM carries no tag saying what it represents. Context alone determines the meaning of any given bit pattern:
+
+- **Integers or floating-point numbers:** The byte `0x41` equals `65` when interpreted as an 8-bit unsigned integer.
+- **Machine instructions:** When the processor's instruction pointer targets a region of memory, the decoder treats those bytes as ***opcodes*** and operands to execute.
+- **Text or multimedia data:** That same `0x41` byte — or any byte sequence — can represent a text character under an agreed encoding, a pixel color channel, or an audio amplitude sample.
+
+<Callout type="note" title="On text encoding (ASCII and Unicode)">
+How computers map text characters to byte sequences — from historical ASCII to the Unicode standard and modern transformation formats — is a broad topic with its own design trade-offs and will be covered in a dedicated article.
+</Callout>
+
+### When Physical Bits Flip on Their Own
+
+Despite the generous noise margin of binary circuits, physical bits are not completely immutable. During normal operation, a DRAM capacitor or logic circuit can experience a ***soft error*** (a transient bit flip that does not permanently damage the hardware) through several mechanisms:
+
+- **Alpha particles from chip packaging:** In 1979, **Timothy C. May** and **Murray H. Woods** demonstrated that trace radioactive impurities in packaging materials emit ***alpha particles*** energetic enough to generate spurious charge in DRAM cells, causing random bit flips [10].
+- **Cosmic rays at sea level:** In 1996, **J. F. Ziegler** showed that ***cosmic-ray neutrons*** account for roughly 95% of strongly interacting particles at sea level and represent a significant source of soft errors in modern microelectronics [11].
+- **Inter-row DRAM disturbance (*Rowhammer*):** In 2014, **Yoongu Kim** and colleagues published an experimental study showing that as DRAM cell density shrinks, repeatedly activating a single row can leak charge and flip bits in adjacent rows without directly accessing them [12].
+
+To guard against these faults, systems add structured redundancy. The simplest scheme is a ***parity bit***: appending 1 bit so the total count of `1` bits stays even (or odd), enough to *detect* a single-bit error but not to locate and fix it. Servers and reliability-critical workstations rely on **ECC** (Error-Correcting Code), building on the mathematical framework published by **Richard W. Hamming** in 1950 [9]. The common modern configuration is **SECDED** (Single Error Correction, Double Error Detection), which typically adds 8 check bits for every 64 data bits, producing a 72-bit transfer width between memory module and controller.
+
+## Summary of Units and Standardization Milestones
+
+| Year | Name / Standard | Scope / Core Meaning | Technical Note |
+| :--- | :--- | :--- | :--- |
+| 1947–1948 | **Bit** (Tukey & Shannon) [1] | Fundamental binary information unit | Proposed by Tukey in 1947; formalized in information theory by Shannon in 1948 |
+| 1950 | **Hamming code** [9] | Error-detecting and error-correcting code | Mathematical foundation for ECC in memory and communication links |
+| 1956 | **Byte** (*Project Stretch*) | Initially defined as `1–6 bits` | Coined by Buchholz on June 11, 1956, avoiding confusion between `bite` and `bit` |
+| 1964 | **IBM System/360** [2] | Fixed `8-bit` byte in a mainstream architecture | Supported EBCDIC and *packed BCD*, rejecting pure 6-bit designs |
+| 1963–1968 | **ASCII** (FIPS PUB 1) [3] | `7-bit` encoding for 128 characters | Fit cleanly inside an 8-bit byte; FIPS PUB 1 adopted USASI X3.4-1968 |
+| 1972–1974 | **Intel 8008 / 8080 & Motorola 6800** | Mass-market 8-bit microprocessors | Established the 8-bit byte as default for personal and embedded systems |
+| 1979 | **Alpha-particle soft errors** [10] | Explained DRAM bit flips from packaging | May & Woods, *IEEE Trans. Electron Devices* 26(1):2–9 |
+| 1981 | **Octet** (RFC 791) [4] | Standardized exact `8 bits` on network packets | Avoided *byte* ambiguity across non-8-bit architectures |
+| 1996 | **Cosmic-ray neutrons** [11] | Terrestrial neutrons causing soft errors | Ziegler: roughly 95% of strongly interacting particles at sea level |
+| 1998–1999 | **IEC 60027-2 Amendment 2** [7] | Binary prefixes `Ki`, `Mi`, `Gi`, `Ti` | Separated powers of `1024` from SI powers of `1000` |
+| 2011 | **C11** (`CHAR_BIT >= 8`) [6] | Abstract byte definition in C | `sizeof(char) == 1`; does not mandate exactly 8 bits |
+| 2014 | **Rowhammer** (DRAM disturbance) [12] | Bit flips across adjacent memory rows | Kim et al., ISCA 2014: physical disturbance at high DRAM density |
+| 2025 | **IEC 80000-13:2025** [8] | Current information quantities/units standard | Edition 2.0, canceling and replacing IEC 80000-13:2008 |
+
+## Closing Thoughts
+
+Bits and bytes form two complementary layers of the computing stack. At the theoretical and physical layers, bits quantify information and exploit the noise margin of two-state circuits; at the architectural and systems layers, the 8-bit byte represents a lasting balance among character encoding, memory addressing, and the convenience of powers of 2.
+
+Keeping the boundary between them clear — from *alignment* and *bitmasks* in source code, to the difference between `KB` and `KiB` or `Mbps` and `MB/s`, to how byte sequences are interpreted by context and protected against physical bit flips — helps programmers see what is genuinely happening beneath the abstractions of hardware and operating systems.
+
+## References
+
+1. [Claude E. Shannon (1948), "A Mathematical Theory of Communication", *Bell System Technical Journal*, Vol. 27, No. 3, pp. 379–423](https://doi.org/10.1002/j.1538-7305.1948.tb01338.x)
+2. [G. M. Amdahl, G. A. Blaauw & F. P. Brooks Jr. (1964), "Architecture of the IBM System/360", *IBM Journal of Research and Development*, Vol. 8, No. 2, pp. 87–101](https://doi.org/10.1147/rd.82.0087)
+3. [National Bureau of Standards / NIST (1968), *FIPS PUB 1: Code for Information Interchange* (adopting USASI X3.4-1968)](https://www.govinfo.gov/app/details/GOVINFO-FIPS-FIPSPUB1)
+4. [Jon Postel, ed. (1981), *Internet Protocol*, RFC 791 (STD 5)](https://www.rfc-editor.org/info/rfc791)
+5. [François Yergeau (2003), *UTF-8, a transformation format of ISO 10646*, RFC 3629 (STD 63)](https://www.rfc-editor.org/info/rfc3629)
+6. [ISO/IEC JTC1/SC22/WG14 (2011), *Programming Languages — C (Draft N1570, ISO/IEC 9899:2011)*](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+7. [NIST, *Reference on Constants, Units, and Uncertainty — Prefixes for Binary Multiples*](https://physics.nist.gov/cuu/Units/binary.html)
+8. [IEC (2025), *IEC 80000-13:2025 — Quantities and units — Part 13: Information science and technology* (Ed. 2.0)](https://webstore.iec.ch/en/publication/67869)
+9. [Richard W. Hamming (1950), "Error Detecting and Error Correcting Codes", *Bell System Technical Journal*, Vol. 29, No. 2, pp. 147–160](https://doi.org/10.1002/j.1538-7305.1950.tb00463.x)
+10. [Timothy C. May & Murray H. Woods (1979), "Alpha-Particle-Induced Soft Errors in Dynamic Memories", *IEEE Transactions on Electron Devices*, Vol. 26 (ED-26), Issue 1, pp. 2–9](https://doi.org/10.1109/T-ED.1979.19370)
+11. [J. F. Ziegler (1996), "Terrestrial cosmic rays", *IBM Journal of Research and Development*, Vol. 40, Issue 1, pp. 19–40](https://doi.org/10.1147/rd.401.0019)
+12. [Yoongu Kim et al. (2014), "Flipping Bits in Memory Without Accessing Them: An Experimental Study of DRAM Disturbance Errors", *Proc. 41st ACM/IEEE ISCA*, pp. 361–372](https://doi.org/10.1109/ISCA.2014.6853210)
+
+*Additional print and archival sources without online DOIs cited bibliographically in the text: John W. Tukey, "Sequential Conversion of Continuous Data to Digital Data" (internal Bell Labs memorandum, Jan. 9, 1947, preserved in the Herman H. Goldstine papers at the American Philosophical Society); Werner Buchholz, Stretch Memo No. 39G: "The Link System" (June 11, 1956), Planning a Computer System: Project Stretch (McGraw-Hill, 1962, p. 40), and letter to BYTE magazine Vol. 2, No. 2 (Feb. 1977, p. 144); ASA X3.4-1963 and USASI X3.4-1968; hardware manuals for IBM 704 (1954), IBM 7090 (1959), CDC 6400/6500/6600 (1964), DEC PDP-6 (1964), and PDP-10 (1966/1967); and release records for the Intel 8008 (April 1972), Intel 8080 (April 1974), and Motorola 6800 (announced March 1974, shipped late 1974).*

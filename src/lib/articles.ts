@@ -6,6 +6,7 @@ import type {
   Locale,
 } from '../types/article';
 import { getTagLabelForLocale } from '../i18n/translations';
+import { draftMdxModules } from 'virtual:draft-articles';
 
 interface MdxModule {
   default: ComponentType<Record<string, unknown>>;
@@ -19,7 +20,7 @@ const mdxModules = import.meta.glob<MdxModule>('../content/articles/*/*.mdx', {
 function buildArticles(): BilingualArticle[] {
   const bySlug = new Map<string, Partial<Record<Locale, ArticleEntry>>>();
 
-  for (const mod of Object.values(mdxModules)) {
+  for (const mod of [...Object.values(draftMdxModules), ...Object.values(mdxModules)]) {
     const fm = mod?.frontmatter;
     if (!fm || !fm.slug || !fm.locale || !mod.default) continue;
     const locale: Locale = fm.locale === 'vi' ? 'vi' : 'en';

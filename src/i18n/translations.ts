@@ -61,6 +61,10 @@ export const TAG_LABELS: Record<string, Record<Locale, string>> = {
     en: 'Programming Languages',
     vi: 'Ngôn ngữ lập trình',
   },
+  'number-representation': {
+    en: 'Number Representation',
+    vi: 'Biểu diễn số',
+  },
 };
 
 export interface Translations {

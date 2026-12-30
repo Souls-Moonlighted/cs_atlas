@@ -1,0 +1,653 @@
+/* ==========================================================================
+   FIG 01 — Two's Complement & 8-Bit Modular Arithmetic Lab
+   Palette- and theme-reactive using shared design tokens only
+   ========================================================================== */
+
+.tc-root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+/* --------------------------------------------------------------------------
+   Clickable 8-Bit Register Strip
+   -------------------------------------------------------------------------- */
+.tc-register-section {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.8rem;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.tc-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.tc-section-title {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.tc-hex-chip {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.14rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+.tc-bit-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.tc-bit-btn {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18rem;
+  padding: 0.5rem 0.2rem;
+  min-width: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+.tc-bit-btn:hover {
+  border-color: var(--accent-2);
+  color: var(--text);
+}
+
+.tc-bit-btn:active {
+  transform: translateY(1px);
+}
+
+.tc-bit-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tc-bit-btn.is-sign {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong));
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-elevated));
+}
+
+.tc-bit-btn.is-sign:hover {
+  border-color: var(--accent);
+}
+
+.tc-bit-btn.is-sign.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.tc-bit-btn.is-mag.is-on {
+  background: var(--accent-2-soft);
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
+
+.tc-bit-idx {
+  font-size: 0.66rem;
+  font-weight: 600;
+  opacity: 0.78;
+  line-height: 1;
+}
+
+.tc-bit-val {
+  font-size: 1.32rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.tc-bit-btn.is-sign.is-on .tc-bit-val,
+.tc-bit-btn.is-sign.is-on .tc-bit-idx,
+.tc-bit-btn.is-sign.is-on .tc-bit-weight {
+  color: var(--accent-contrast);
+}
+
+.tc-bit-btn.is-mag.is-on .tc-bit-val {
+  color: var(--accent-2);
+}
+
+.tc-bit-weight {
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.tc-bit-btn.is-sign .tc-bit-weight {
+  color: var(--accent);
+}
+
+.tc-bit-btn.is-mag.is-on .tc-bit-weight {
+  color: var(--accent-2);
+}
+
+/* Live algebraic sum formula */
+.tc-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.4rem;
+  padding: 0.5rem 0.68rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.tc-formula-bin {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tc-formula-neg {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.tc-formula-pos {
+  font-weight: 600;
+  color: var(--accent-2);
+}
+
+.tc-formula-eq {
+  color: var(--text-muted);
+}
+
+.tc-formula-res {
+  font-weight: 700;
+  color: var(--text);
+  padding: 0.04rem 0.34rem;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+}
+
+/* --------------------------------------------------------------------------
+   4-Way Live Interpretation Telemetry Strip
+   -------------------------------------------------------------------------- */
+.tc-telemetry {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.tc-decode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.65rem 0.72rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.tc-decode-card.is-primary {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tc-decode-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tc-decode-card.is-primary .tc-decode-label {
+  color: var(--accent);
+}
+
+.tc-decode-value {
+  font-family: var(--font-mono);
+  font-size: 1.32rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.tc-decode-card.is-primary .tc-decode-value {
+  color: var(--accent);
+}
+
+.tc-decode-meta {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   Main Split: ALU Controls & Presets + 8-Bit Modular Number Wheel
+   -------------------------------------------------------------------------- */
+.tc-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(240px, 280px);
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.tc-controls-panel {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.8rem;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.78rem;
+  min-width: 0;
+}
+
+.tc-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.tc-group-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tc-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tc-alu-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.42rem 0.74rem;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+  white-space: nowrap;
+}
+
+.tc-alu-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+
+.tc-alu-btn:active {
+  transform: translateY(1px);
+}
+
+.tc-alu-btn.is-reset {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+
+.tc-alu-btn.is-reset:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.tc-preset-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.56rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+}
+
+.tc-preset-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.tc-preset-btn.is-active {
+  background: var(--accent-2-soft);
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+  font-weight: 600;
+}
+
+/* Status Flags Bar */
+.tc-flags-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.62rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.tc-flags-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.tc-flag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.18rem 0.54rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.tc-flag-pill.is-of {
+  background: color-mix(in srgb, var(--danger) 15%, var(--bg-elevated));
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.tc-flag-pill.is-cf {
+  background: color-mix(in srgb, var(--warning) 16%, var(--bg-elevated));
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.tc-flag-pill.is-ok {
+  background: color-mix(in srgb, var(--success) 13%, var(--bg-elevated));
+  border-color: color-mix(in srgb, var(--success) 55%, var(--border));
+  color: var(--success);
+}
+
+.tc-op-note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.tc-op-note code {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text);
+}
+
+/* --------------------------------------------------------------------------
+   8-Bit Modular Number Wheel SVG
+   -------------------------------------------------------------------------- */
+.tc-wheel-panel {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.72rem;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.tc-wheel-svg {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  display: block;
+}
+
+.tc-wheel-outer-ring {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 12;
+}
+
+.tc-wheel-neg-arc {
+  fill: none;
+  stroke: var(--accent-soft);
+  stroke-width: 12;
+}
+
+.tc-wheel-pos-arc {
+  fill: none;
+  stroke: var(--accent-2-soft);
+  stroke-width: 12;
+}
+
+.tc-wheel-inner-ring {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.tc-wheel-tick {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.tc-wheel-seam-unsigned {
+  stroke: var(--warning);
+  stroke-width: 2.2;
+}
+
+.tc-wheel-seam-signed {
+  stroke: var(--danger);
+  stroke-width: 2.2;
+}
+
+.tc-wheel-label-outer {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.tc-wheel-label-inner {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 600;
+  fill: var(--text-secondary);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.tc-wheel-label-seam-u {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  fill: var(--warning);
+}
+
+.tc-wheel-label-seam-s {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  fill: var(--danger);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.tc-wheel-hand {
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.tc-wheel-hand.is-negative {
+  stroke: var(--accent);
+}
+
+.tc-wheel-hand.is-nonneg {
+  stroke: var(--accent-2);
+}
+
+.tc-wheel-marker {
+  stroke: var(--bg-elevated);
+  stroke-width: 2;
+}
+
+.tc-wheel-marker.is-negative {
+  fill: var(--accent);
+}
+
+.tc-wheel-marker.is-nonneg {
+  fill: var(--accent-2);
+}
+
+.tc-wheel-center {
+  fill: var(--bg-elevated);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.tc-wheel-center-main {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.tc-wheel-center-sub {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  fill: var(--text-muted);
+}
+
+/* Legend swatches */
+.tc-sw-sign {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.tc-sw-mag {
+  background: var(--accent-2-soft);
+  border-color: var(--accent-2);
+}
+
+.tc-sw-of {
+  background: color-mix(in srgb, var(--danger) 28%, var(--bg-elevated));
+  border-color: var(--danger);
+}
+
+.tc-sw-cf {
+  background: color-mix(in srgb, var(--warning) 30%, var(--bg-elevated));
+  border-color: var(--warning);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Layout
+   -------------------------------------------------------------------------- */
+@media (max-width: 720px) {
+  .tc-telemetry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tc-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tc-wheel-panel {
+    width: 100%;
+  }
+
+  .tc-bit-grid {
+    gap: 0.25rem;
+  }
+
+  .tc-bit-btn {
+    padding: 0.42rem 0.1rem;
+  }
+
+  .tc-bit-idx {
+    font-size: 0.58rem;
+  }
+
+  .tc-bit-val {
+    font-size: 1.08rem;
+  }
+
+  .tc-bit-weight {
+    font-size: 0.56rem;
+  }
+}
+
+@media (max-width: 440px) {
+  .tc-bit-grid {
+    gap: 0.18rem;
+  }
+
+  .tc-bit-btn {
+    border-radius: 6px;
+    padding: 0.36rem 0.06rem;
+  }
+
+  .tc-bit-val {
+    font-size: 0.96rem;
+  }
+
+  .tc-bit-weight {
+    font-size: 0.5rem;
+  }
+}

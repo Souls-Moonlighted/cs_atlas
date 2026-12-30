@@ -8,3 +8,12 @@ declare module '*.mdx' {
   const MDXComponent: ComponentType<Record<string, unknown>>;
   export default MDXComponent;
 }
+
+declare module 'virtual:draft-articles' {
+  export interface DraftMdxModule {
+    default: import('react').ComponentType<Record<string, unknown>>;
+    frontmatter?: import('./types/article').ArticleFrontmatter;
+  }
+
+  export const draftMdxModules: Record<string, DraftMdxModule>;
+}

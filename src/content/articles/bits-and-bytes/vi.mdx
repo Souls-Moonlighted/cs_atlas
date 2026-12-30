@@ -1,0 +1,272 @@
+---
+slug: "bits-and-bytes"
+locale: "vi"
+title: "Bit và Byte: Từ đơn vị thông tin đến kiến trúc bộ nhớ"
+subtitle: "Từ thước đo thông tin hai trạng thái của Shannon, nguồn gốc lịch sử của byte 8-bit, đến cách bộ nhớ, thao tác bit, đơn vị lưu trữ và mã sửa lỗi vận hành trên phần cứng thực tế."
+summary: "Khảo sát toàn diện về bit và byte: định nghĩa của Tukey và Shannon, lịch sử hội tụ về byte 8-bit từ Project Stretch và IBM System/360 đến ASCII và vi xử lý thập niên 1970, mô hình bộ nhớ đánh địa chỉ theo byte và alignment, kỹ thuật bitmask, phân biệt KB/KiB và Mbps/MB/s cùng các cơ chế bảo vệ dữ liệu trước lỗi đảo bit vật lý."
+publishedAt: "2026-12-30"
+tags: ["computer-architecture", "systems", "history", "computer-science"]
+category: "Kiến trúc Máy tính & Hệ thống"
+readingTime: 11
+featured: true
+hasInteractive: true
+keywords: ["bit", "byte", "octet", "shannon", "buchholz", "system/360", "ascii", "alignment", "bitmask", "kib", "ecc", "rowhammer"]
+---
+
+Mọi loại dữ liệu trong máy tính hiện đại — từ mã nguồn, hình ảnh, âm thanh cho đến gói tin mạng và chỉ thị máy — ở tầng thấp nhất đều quy về các chuỗi **bit** chỉ gồm hai giá trị `0` và `1`. Thế nhưng, khi lập trình viên đọc kích thước tập tin, khai báo kiểu dữ liệu trong C hay tra cứu dung lượng RAM (bộ nhớ truy cập ngẫu nhiên), đơn vị cơ bản thường xuyên xuất hiện lại là **byte**, không phải bit.
+
+Sự phân tách vai trò đó không phải ngẫu nhiên. Bit phù hợp để đo lường thông tin và biểu diễn trạng thái vật lý bền vững trước nhiễu, còn byte là đơn vị thỏa hiệp hợp lý để bộ xử lý đánh địa chỉ, lưu trữ ký tự và truyền tải dữ liệu có cấu trúc.
+
+Bài viết này lần lượt đi qua sáu nội dung chính: nguồn gốc lý thuyết và hiện thực vật lý của bit; lịch sử hội tụ về byte 8-bit; mô hình bộ nhớ đánh địa chỉ theo byte và căn chỉnh bộ nhớ; kỹ thuật thao tác ở mức bit; nguồn gốc của sự nhầm lẫn giữa KB với KiB hay Mbps với MB/s; và cuối cùng là cách diễn giải chuỗi byte cùng các giới hạn vật lý gây đảo bit trong bộ nhớ.
+
+## Bit: Từ thước đo thông tin đến trạng thái vật lý
+
+Trước khi trở thành đơn vị phần cứng quen thuộc, **bit** ra đời như một khái niệm toán học để định lượng thông tin. Ngày 9 tháng 1 năm 1947, **John W. Tukey** dùng từ *bit* — rút gọn từ *binary digit* (chữ số nhị phân) — trong một bản ghi nhớ nội bộ tại Bell Labs. Năm sau, trong bài báo nền tảng *"A Mathematical Theory of Communication"* (tháng 7 năm 1948) [1], **Claude E. Shannon** chính thức đưa thuật ngữ này vào lý thuyết thông tin và ghi rõ nguồn gốc:
+
+> "If the base 2 is used the resulting units may be called binary digits, or more briefly bits, a word suggested by J. W. Tukey."
+
+Trong khung toán học của Shannon, bit đo lượng ***entropy*** (mức độ bất định trung bình của một nguồn thông tin): một lựa chọn giữa hai khả năng đồng xác suất mang đúng 1 bit thông tin. Shannon cũng phân tích trực tiếp các phần tử hai trạng thái như *relay* (công tắc cơ điện) và *flip-flop* (mạch lật hai trạng thái) như nền tảng để lưu trữ và truyền đạt các chữ số nhị phân đó [1].
+
+Về mặt kỹ thuật điện tử, hệ thống hai trạng thái có ưu thế lớn nhờ ***noise margin*** (biên độ chịu nhiễu) rộng. Nếu một dây dẫn mã hóa `0` và `1` bằng hai dải điện áp cách xa nhau — chẳng hạn gần mức `0 V` và gần mức điện áp nguồn `V_DD` — thì sự suy hao đường truyền, dao động nhiệt hay nhiễu điện từ nhỏ vẫn không đẩy tín hiệu vượt qua ngưỡng phân biệt. Nếu cố lưu 10 mức điện áp khác nhau trên cùng một dây dẫn tương tự để thay cho hệ cơ số 10, khoảng cách an toàn giữa hai mức liền kề sẽ thu hẹp đáng kể và mạch điện trở nên nhạy cảm hơn trước nhiễu, đòi hỏi bộ so sánh phức tạp và tốn năng lượng hơn.
+
+Trên phần cứng thực tế, hai trạng thái logic `0` và `1` được hiện thực hóa bằng nhiều cơ chế vật lý khác nhau tùy tầng hệ thống:
+
+- **Mạch logic CMOS (bán dẫn oxit kim loại bù nhau):** Biểu diễn bit bằng mức điện áp cao hoặc thấp tại cổng các transistor; hai trạng thái ở cực trị giúp giảm dòng rò tĩnh khi mạch đứng yên.
+- **DRAM (bộ nhớ động dùng tụ điện trong bộ nhớ chính):** Lưu mỗi bit dưới dạng lượng điện tích có mặt hoặc gần như vắng mặt trên một tụ điện siêu nhỏ. Vì điện tích rò dần theo thời gian, bộ điều khiển phải đọc và nạp lại (*refresh*) định kỳ.
+- **HDD (ổ cứng từ tính):** Mã hóa bit bằng hướng từ hóa của các vùng vi mô trên bề mặt đĩa từ quay, cho phép giữ dữ liệu khi mất điện.
+- **SSD (ổ lưu trữ thể rắn) dùng bộ nhớ flash:** Lưu điện tích bị giam trong lớp cách điện của từng ô nhớ. Để tăng mật độ lưu trữ, công nghệ flash phân chia nhiều mức điện áp ngưỡng trên cùng một ô: `SLC`, `MLC`, `TLC` và `QLC` (lưu lần lượt 1, 2, 3 và 4 bit trên mỗi ô nhớ). Sự đánh đổi nằm ở chỗ càng nhiều mức trên mỗi ô thì biên độ chịu nhiễu càng hẹp, kéo theo độ trễ ghi cao hơn và tuổi thọ chu kỳ ghi–xóa giảm xuống.
+- **Kênh truyền quang và vô tuyến:** Biểu diễn bit qua cường độ xung ánh sáng, pha, tần số hoặc biên độ sóng mang. Trong các kênh băng thông rộng hiện đại, nhiều bit có thể được ghép vào cùng một ký hiệu truyền dẫn bằng kỹ thuật điều chế đa mức.
+
+## Vì sao một byte có 8 bit?
+
+Không có định luật vật lý nào buộc một byte phải bằng 8 bit. Thực tế, kích thước byte từng dao động rất rộng trước khi hội tụ về con số 8 hiện nay.
+
+### Nguồn gốc từ *byte* tại dự án IBM Stretch (1956)
+
+Thuật ngữ **byte** được **Werner Buchholz** đặt ra vào tháng 6 năm 1956 trong quá trình thiết kế máy tính IBM 7030 (dự án *Project Stretch*). Văn bản gốc sớm nhất ghi nhận từ này là *Stretch Memo No. 39G* đề ngày 11 tháng 6 năm 1956, sau đó được Buchholz chuẩn hóa trong cuốn sách *Planning a Computer System: Project Stretch* (1962) và kể lại trong bức thư gửi tạp chí *BYTE* (1977).
+
+<Callout type="note" title="Byte ban đầu không phải 8 bit">
+Trong bản ghi nhớ ngày 11 tháng 6 năm 1956, Buchholz định nghĩa *byte* là một nhóm gồm từ **1 đến 6 bit**, dùng để chỉ các cụm bit biến đổi khi dịch chuyển dữ liệu qua ma trận dịch bit. Việc mở rộng độ rộng byte lên 8 bit chỉ được xem xét về sau trong giai đoạn tháng 8–9 năm 1956 của dự án Stretch. Ông cũng cố ý viết thành `byte` thay vì `bite` để tránh bị đọc nhầm hoặc biến dạng thành `bit` khi truyền đạt văn bản.
+</Callout>
+
+### Sự đa dạng trước thập niên 1960
+
+Trong giai đoạn đầu của ngành máy tính, các hệ thống chọn kích thước ***word*** (thuật ngữ phần cứng, khác với "từ ngữ" trong văn bản — chỉ đơn vị dữ liệu cơ bản mà bộ xử lý thao tác trong một phép tính hoặc lưu trong một thanh ghi chuẩn) và kích thước ký tự theo nhu cầu kỹ thuật riêng:
+
+- **IBM 704 (1954) và IBM 7090 (1959):** Sử dụng *word* 36-bit, thường đóng gói sáu ký tự 6-bit theo mã BCD (mã thập phân biểu diễn bằng các nhóm bit nhị phân), đủ cho chữ in hoa, chữ số và một số dấu câu cơ bản.
+- **CDC 6600 (1964):** Sử dụng *word* 60-bit, chứa vừa mười ký tự 6-bit theo bảng mã *Display Code*.
+- **DEC PDP-6 (1964) và PDP-10 (ra mắt năm 1966, giao hàng năm 1967):** Dùng *word* 36-bit nhưng hỗ trợ con trỏ byte biến thiên từ 1 đến 36 bit trực tiếp trong tập lệnh (`LDB`, `DPB`).
+
+Dấu vết của thời kỳ đa dạng này vẫn còn hiện diện trong hai tiêu chuẩn nền tảng đang được sử dụng rộng rãi hiện nay. Thứ nhất, chuẩn ngôn ngữ **C11 (ISO/IEC 9899:2011, bản thảo N1570)** [6] định nghĩa byte là đơn vị lưu trữ đánh địa chỉ đủ chứa tập ký tự thực thi cơ bản (Điều 3.6), bảo đảm `sizeof(char) == 1` (Điều 6.5.3.4), nhưng chỉ đặt cận dưới `CHAR_BIT >= 8` (Điều 5.2.4.2.1) chứ không ép buộc phải đúng bằng 8. Một số bộ xử lý tín hiệu số chuyên dụng vẫn dùng `CHAR_BIT` bằng 16 hoặc 32. Thứ hai, đặc tả giao thức mạng **IPv4** trong **RFC 791 (1981)** [4] tránh dùng từ *byte* khi mô tả định dạng gói tin trên đường truyền và thay bằng ***octet*** (nhóm đúng 8 bit), nhằm loại bỏ mọi mơ hồ giữa các kiến trúc máy tính khác nhau.
+
+### Quá trình hội tụ về byte 8-bit
+
+Có bốn động lực kỹ thuật và thị trường cùng đẩy ngành công nghiệp hội tụ về con số 8:
+
+1. **IBM System/360 (1964):** Trong bài báo kinh điển mô tả kiến trúc System/360 [2], **Gene Amdahl**, **Gerrit Blaauw** và **Fred Brooks** dành hẳn một mục phân tích việc chọn kích thước ký tự 6-bit hay 4/8-bit. Họ loại bỏ phương án 6-bit thuần túy vì nó không đủ không gian cho cả chữ hoa, chữ thường, chữ số lẫn ký hiệu điều khiển. Kiến trúc System/360 chọn byte 8-bit để vừa biểu diễn bảng mã **EBCDIC** (bảng mã 8-bit do IBM phát triển cho dòng máy mainframe), vừa hỗ trợ *packed BCD* (đóng gói gọn hai chữ số thập phân 4-bit trong một byte) và giữ bội số lũy thừa của 2.
+2. **ASCII 7-bit (1963–1968):** Chuẩn **ASCII** (mã chuẩn Hoa Kỳ để trao đổi thông tin, dùng 7 bit cho 128 ký tự) ra đời từ ASA X3.4-1963 và được hoàn thiện trong USASI X3.4-1968, sau đó được chính phủ liên bang Hoa Kỳ thông qua trong FIPS PUB 1 (tháng 11 năm 1968) [3]. Vì 7 bit không phải lũy thừa của 2, đặt một ký tự ASCII vào khung 8 bit mang lại cách bố trí đều đặn hơn trên bộ nhớ, đồng thời để dư bit thứ 8 làm bit kiểm tra lỗi hoặc mở rộng bảng mã.
+3. **Thế hệ vi xử lý 8-bit thập niên 1970:** Các bộ xử lý phổ thông như **Intel 8008** (tháng 4 năm 1972, không gian địa chỉ 16 KiB), **Intel 8080** (tháng 4 năm 1974, 64 KiB) và **Motorola 6800** (công bố tháng 3 năm 1974, giao hàng thương mại cuối năm 1974) đưa bus dữ liệu và thanh ghi 8-bit vào máy tính cá nhân và thiết bị nhúng. Hệ sinh thái phần mềm viết cho các vi xử lý này củng cố quy ước 8-bit thành chuẩn mặc định đại chúng.
+4. **Tính thuận tiện của lũy thừa cơ số 2:** Vì `8 = 2^3`, địa chỉ bit bên trong một byte biểu diễn gọn bằng 3 bit. Ngoài ra, một byte 8-bit chia đôi hoàn hảo thành hai ***nibble*** (nhóm 4 bit, tương ứng đúng một chữ số cơ số 16). Nhờ đó, mọi giá trị byte từ `0` đến `255` viết ngắn gọn bằng đúng hai ký tự cơ số 16 từ `0x00` đến `0xff`, thay vì chuỗi 8 chữ số nhị phân khó đọc.
+
+## Bộ nhớ đánh địa chỉ theo byte, word và alignment
+
+Trên các kiến trúc máy tính đa dụng hiện đại, bài viết này giả định quy ước phổ biến **`1 byte = 8 bit`**. Trong mô hình này, RAM được tổ chức thành một dãy dài các ô nhớ, trong đó mỗi địa chỉ phân biệt chỉ vào đúng một byte — gọi là ***byte-addressable*** (đánh địa chỉ theo từng byte).
+
+Lý do hệ thống không đánh địa chỉ trực tiếp đến từng bit riêng lẻ (*bit-addressable*) nằm ở chi phí địa chỉ hóa. Với cùng một độ rộng thanh ghi địa chỉ (chẳng hạn 32 bit hoặc 64 bit), đánh địa chỉ theo từng bit sẽ cần thêm 3 bit địa chỉ chỉ để chọn vị trí bên trong một byte (`log_2(8) = 3`), khiến không gian địa chỉ tối đa bị thu hẹp còn một phần tám. Hơn nữa, phần lớn tác vụ thực tế thao tác trên ký tự ASCII, số nguyên 32-bit, 64-bit hoặc số thực chứ hiếm khi đọc lẻ một bit đơn độc từ bộ nhớ chính. Khi cần đụng tới từng bit, bộ xử lý vẫn nạp cả byte hoặc *word* vào thanh ghi rồi dùng lệnh logic để tách bit.
+
+Từ nhỏ đến lớn, hệ thống bộ nhớ hiện đại xếp thành một phân cấp rõ rệt:
+
+- **Bit (1 bit):** Đơn vị thông tin nhỏ nhất mang giá trị `0` hoặc `1`.
+- **Nibble (4 bit):** Nửa byte, ứng với một chữ số cơ số 16 (`0`–`f`).
+- **Byte (8 bit):** Đơn vị đánh địa chỉ nhỏ nhất của bộ nhớ chính; biểu diễn `2^8 = 256` trạng thái (`0x00`–`0xff`).
+- **Word (thường 32 bit hoặc 64 bit):** Đơn vị tính toán tự nhiên của thanh ghi và bộ xử lý trên các kiến trúc phổ biến hiện nay (chẳng hạn `x86-64` và `AArch64` có *word* kiến trúc 64 bit, tức 8 byte).
+- **Cache line (dòng bộ nhớ đệm, thường 64 byte):** Đơn vị di chuyển dữ liệu giữa RAM và bộ nhớ đệm của bộ xử lý.
+- **Page (trang bộ nhớ, phổ biến là 4.096 byte hay 4 KiB):** Đơn vị quản lý bộ nhớ ảo và cấp phát quyền truy cập của hệ điều hành.
+
+Cách đánh địa chỉ theo byte dẫn thẳng đến hai hệ quả quan trọng trong lập trình hệ thống là ***alignment*** (căn chỉnh địa chỉ sao cho địa chỉ của một giá trị chia hết cho bội số kích thước tự nhiên của nó) và ***struct padding*** (các byte đệm trống do trình biên dịch chèn vào giữa hoặc cuối cấu trúc dữ liệu để bảo toàn *alignment*). Bộ xử lý thường đọc bộ nhớ theo từng khối *word* hoặc *cache line* đã căn chỉnh; nếu một số nguyên 8 byte nằm vắt qua ranh giới hai khối, phần cứng có thể phải thực hiện hai lần đọc rồi ghép lại, hoặc phát sinh ngoại lệ trên các kiến trúc nghiêm ngặt hơn.
+
+Mô phỏng tương tác dưới đây cho phép sắp xếp lại thứ tự và thay đổi kiểu các trường dữ liệu trong một `struct` C11 (theo quy ước căn chỉnh tự nhiên trên `x86-64` / `AArch64` với `CHAR_BIT = 8`), từ đó quan sát trực tiếp ***offset*** (độ dời tính bằng byte từ đầu `struct`), các vùng đệm và tổng kích thước `sizeof`:
+
+<StructLayoutLab />
+
+Ở `struct Padded`, sau 1 byte của `a` ở vị trí `0`, trình biên dịch chèn 7 byte đệm để `b` (kiểu `uint64_t`, cần *alignment* 8 byte) bắt đầu tại vị trí `8`. Sau 1 byte của `c` ở vị trí `16`, trình biên dịch tiếp tục chèn 7 byte đệm cuối cấu trúc để tổng kích thước là bội số của 8 — giúp phần tử tiếp theo nếu xếp thành mảng vẫn giữ đúng *alignment*. Khi dồn `b` lên trước trong `struct Compact`, `a` và `c` nằm kề nhau tại vị trí `8` và `9`, nên chỉ cần 6 byte đệm cuối và tổng kích thước giảm từ 24 byte xuống còn 16 byte — tiết kiệm 8 byte cho mỗi phần tử mà không đổi bất kỳ kiểu dữ liệu nào.
+
+## Thao tác ở mức bit và đóng gói thông tin
+
+Mặc dù bộ nhớ được đánh địa chỉ theo byte, các giao thức hệ thống vẫn thường xuyên đóng gói nhiều thông tin nhỏ hơn một byte vào cùng một thanh ghi hoặc ***header*** (phần tiêu đề mang thông tin điều khiển của gói tin):
+
+- **Quyền truy cập và cờ trạng thái:** Quyền đọc/ghi/thực thi (`rwx`) kiểu Unix chiếm đúng 3 bit cho mỗi nhóm chủ sở hữu, nhóm và người dùng khác. Một byte 8-bit dễ dàng chứa cả bộ cờ trạng thái lẫn các trường cấu hình nhỏ.
+- **Tiêu đề gói tin mạng:** Giao thức IPv4 ghép hai trường 4-bit là *Version* và *IHL* (độ dài *header*) vào chung đúng 1 byte đầu tiên [4], còn **TCP** (giao thức điều khiển truyền vận) gom nhiều cờ điều khiển 1-bit (`SYN`, `ACK`, `FIN`, `RST`, ...) vào cùng một trường cờ.
+- **Bit tiền tố *self-synchronizing* (tự đồng bộ) trong UTF-8:** Định dạng mã hóa **UTF-8** (định dạng biến thiên từ 1 đến 4 byte cho bảng ký tự Unicode) dùng chính các bit cao nhất của mỗi byte làm tiền tố đánh dấu (`0xxxxxxx`, `110xxxxx`, `1110xxxx`, `11110xxx`, và `10xxxxxx` cho byte nối tiếp) [5].
+
+Để đọc và cập nhật từng bit hoặc một ***bitfield*** (trường bit gồm nhiều bit liên tiếp trong một giá trị nguyên) mà không làm xáo trộn các bit lân cận, lập trình viên dùng ***bitmask*** (mặt nạ bit) kết hợp với các toán tử bit `&` (AND), `|` (OR), `^` (XOR), `~` (NOT) và dịch bit `<<`, `>>`. Đoạn mã C11 `bitwise.c` dưới đây lưu 3 cờ `rwx` ở các bit `0..2` và một trường số nguyên không dấu 3-bit (`level`, giá trị `0..7`) ở các bit `3..5` bên trong cùng một biến `uint8_t`:
+
+```c
+#include <stdint.h>
+#include <stdio.h>
+
+/* Các bit 0..2: cờ quyền rwx kiểu Unix. */
+#define PERM_EXEC  ((uint8_t)(1u << 0))
+#define PERM_WRITE ((uint8_t)(1u << 1))
+#define PERM_READ  ((uint8_t)(1u << 2))
+
+/* Các bit 3..5: trường level 3-bit (giá trị 0..7). */
+#define LEVEL_SHIFT 3u
+#define LEVEL_BITS  0x07u
+#define LEVEL_MASK  ((uint8_t)(LEVEL_BITS << LEVEL_SHIFT))
+
+static uint8_t set_level(uint8_t flags, uint8_t level) {
+    uint8_t cleared = (uint8_t)(flags & (uint8_t)~LEVEL_MASK);
+    uint8_t shifted = (uint8_t)((level & LEVEL_BITS) << LEVEL_SHIFT);
+    return (uint8_t)(cleared | shifted);
+}
+
+static uint8_t get_level(uint8_t flags) {
+    return (uint8_t)((flags & LEVEL_MASK) >> LEVEL_SHIFT);
+}
+
+static void print_binary(uint8_t value) {
+    for (int i = 7; i >= 0; i--) {
+        putchar(((value >> i) & 1u) ? '1' : '0');
+    }
+}
+
+static void print_state(const char *label, uint8_t flags) {
+    printf("%-16s 0x%02x  ", label, flags);
+    print_binary(flags);
+    printf("  %c%c%c  level=%u\n",
+           (flags & PERM_READ)  ? 'r' : '-',
+           (flags & PERM_WRITE) ? 'w' : '-',
+           (flags & PERM_EXEC)  ? 'x' : '-',
+           get_level(flags));
+}
+
+int main(void) {
+    uint8_t flags = (uint8_t)(PERM_READ | PERM_WRITE);
+    print_state("initial:", flags);
+
+    flags |= PERM_EXEC;                /* bật cờ EXEC */
+    print_state("after |= EXEC:", flags);
+
+    flags &= (uint8_t)~PERM_WRITE;     /* tắt cờ WRITE */
+    print_state("after &= ~WRITE:", flags);
+
+    flags ^= PERM_EXEC;                /* đảo cờ EXEC */
+    print_state("after ^= EXEC:", flags);
+
+    flags = set_level(flags, 5u);      /* đóng gói giá trị 3-bit là 5 (101 cơ số 2) */
+    print_state("after level=5:", flags);
+
+    flags = set_level(flags, 2u);      /* ghi đè level mà không chạm vào rwx */
+    print_state("after level=2:", flags);
+
+    printf("has READ? %s\n", (flags & PERM_READ) ? "yes" : "no");
+    printf("has EXEC? %s\n", (flags & PERM_EXEC) ? "yes" : "no");
+
+    return 0;
+}
+```
+
+Kết quả chạy chương trình:
+
+```text
+initial:         0x06  00000110  rw-  level=0
+after |= EXEC:   0x07  00000111  rwx  level=0
+after &= ~WRITE: 0x05  00000101  r-x  level=0
+after ^= EXEC:   0x04  00000100  r--  level=0
+after level=5:   0x2c  00101100  r--  level=5
+after level=2:   0x14  00010100  r--  level=2
+has READ? yes
+has EXEC? no
+```
+
+Chi tiết đáng chú ý trong hàm `set_level` là bước xóa vùng bit cũ (`flags & ~LEVEL_MASK`) trước khi ghép giá trị mới bằng phép `|`, đồng thời dùng `level & LEVEL_BITS` để đảm bảo giá trị truyền vào không tràn sang các bit `6..7`. Nhờ đó, toàn bộ trạng thái `r--` ở ba bit thấp được giữ nguyên khi `level` đổi từ `5` (`101` cơ số 2) sang `2` (`010` cơ số 2).
+
+## KB vs. KiB và Mbps vs. MB/s: Nguồn gốc của các nhầm lẫn đơn vị
+
+Hai hiểu lầm phổ biến nhất trong thông số thiết bị lưu trữ và mạng đều bắt nguồn từ quy ước đặt tên và phân biệt giữa bit với byte.
+
+### Tiền tố thập phân SI và tiền tố nhị phân IEC
+
+Trong **SI** (Hệ đo lường quốc tế), các tiền tố `kilo` (`k`), `mega` (`M`), `giga` (`G`), `tera` (`T`) và `peta` (`P`) đại diện cho lũy thừa của `1000` (`10^3`, `10^6`, `10^9`, `10^12`, `10^15`). Tuy nhiên, vì kích thước thanh ghi và mạch giải mã địa chỉ của bộ nhớ máy tính thường là lũy thừa cơ số 2, giới phần mềm sớm dùng lại chính các tiền tố đó để chỉ lũy thừa của `1024 = 2^10`, lợi dụng việc `1024` xấp xỉ `1000`.
+
+Để chấm dứt sự nhập nhằng khi độ chênh lệch ngày càng lớn ở dung lượng gigabyte và terabyte, **IEC** (Ủy ban Kỹ thuật Điện Quốc tế) ban hành bộ tiền tố nhị phân trong **IEC 60027-2 Amendment 2** (phê duyệt tháng 12 năm 1998, xuất bản tháng 1 năm 1999) [7]: `kibi` (`Ki = 2^10`), `mebi` (`Mi = 2^20`), `gibi` (`Gi = 2^30`), `tebi` (`Ti = 2^40`) và `pebi` (`Pi = 2^50`). Các định nghĩa này được hợp nhất vào chuẩn IEC 80000-13:2008, sau đó được thay thế bởi **IEC 80000-13:2025** (ấn bản 2.0, ban hành tháng 2 năm 2025, hủy bỏ phiên bản 2008 và mở rộng thêm các tiền tố nhị phân bậc cao hơn) [8].
+
+Mức độ chênh lệch giữa hai hệ đơn vị tăng theo cấp số nhân ở mỗi bậc tiền tố:
+
+| Cặp đơn vị | Giá trị SI (byte) | Giá trị IEC (byte) | Tỉ lệ IEC / SI | IEC lớn hơn SI |
+| :--- | ---: | ---: | ---: | ---: |
+| KB / KiB | `1.000` | `1.024` | `1,024000` | `+2,40%` |
+| MB / MiB | `1.000.000` | `1.048.576` | `1,048576` | `+4,86%` |
+| GB / GiB | `1.000.000.000` | `1.073.741.824` | `1,073742` | `+7,37%` |
+| TB / TiB | `1.000.000.000.000` | `1.099.511.627.776` | `1,099512` | `+9,95%` |
+| PB / PiB | `1.000.000.000.000.000` | `1.125.899.906.842.624` | `1,125900` | `+12,59%` |
+
+Đây chính là lý do một ổ cứng ghi nhãn `1 TB` lại hiển thị khoảng `931 GiB` trong một số hệ điều hành. Nhà sản xuất ổ lưu trữ tính theo hệ SI nên `1 TB = 10^12 byte = 1.000,00 GB`. Trong khi đó, nếu hệ điều hành chia cho `1024^3 = 1.073.741.824`, kết quả thu được là `10^12 / 1024^3 ≈ 931,32 GiB` (tương đương `0,9095 TiB`), ngay cả khi giao diện vẫn dán nhãn cũ là "GB". Ngược lại, một dung lượng `1 TiB` thực sự tương ứng khoảng `1.099,51 GB` theo hệ thập phân.
+
+<Callout type="tip" title="Cách phân biệt chữ b thường và chữ B hoa">
+Theo quy ước kỹ thuật chuẩn, **`b`** viết thường là **bit** còn **`B`** viết hoa là **byte** (`1 B = 8 b`). Ngành viễn thông và mạng đo tốc độ theo bit trên giây (chẳng hạn `Mbps`, `Gbps`) vì đường truyền xử lý luồng bit tuần tự kèm bit *header* và kiểm soát lỗi; còn hệ thống tập tin và lưu trữ đo theo byte trên giây (`MB/s`, `GB/s`). Khi quy đổi lý thuyết, một đường truyền `100 Mbps` chỉ đạt trần `100 / 8 = 12,5 MB/s` (theo hệ thập phân) trước khi trừ chi phí giao thức.
+</Callout>
+
+## Diễn giải byte và giới hạn vật lý của bit
+
+Bản thân một byte lưu trong RAM không mang nhãn cho biết nó là dữ liệu gì. Chính bối cảnh sử dụng quyết định ý nghĩa của cùng một chuỗi bit:
+
+- **Số nguyên hoặc số thực:** Chuỗi `0x41` có giá trị `65` nếu diễn giải như một số nguyên không dấu 8-bit.
+- **Lệnh máy:** Nếu con trỏ lệnh của bộ xử lý trỏ tới một vùng nhớ chứa byte, bộ giải mã sẽ xem các byte đó là ***opcode*** (mã lệnh máy) và toán hạng cần thực thi.
+- **Văn bản hoặc dữ liệu đa phương tiện:** Cùng chuỗi byte `0x41` hoặc một dãy byte bất kỳ có thể đại diện cho ký tự văn bản theo một bảng mã quy ước, kênh màu của điểm ảnh hoặc mẫu biên độ âm thanh.
+
+<Callout type="note" title="Về mã hóa văn bản (ASCII và Unicode)">
+Cách máy tính ánh xạ ký tự văn bản sang chuỗi byte — từ bảng mã ASCII lịch sử đến chuẩn Unicode và các định dạng chuyển đổi hiện đại — là một chủ đề rộng với nhiều đánh đổi thiết kế riêng, sẽ được tách thành một bài viết độc lập.
+</Callout>
+
+### Khi bit vật lý tự đổi trạng thái
+
+Mặc dù mạch nhị phân có biên độ chịu nhiễu cao, bit vật lý không hoàn toàn bất biến. Trong thực tế vận hành, một tụ điện DRAM hoặc mạch logic vẫn có thể xảy ra ***soft error*** (lỗi mềm — đảo bit tạm thời nhưng không làm hỏng vĩnh viễn phần cứng) do nhiều cơ chế:
+
+- ***Alpha particle* (hạt alpha) từ vật liệu đóng gói:** Năm 1979, **Timothy C. May** và **Murray H. Woods** chứng minh các tạp chất phóng xạ vết trong vật liệu đóng gói chip phát ra các *alpha particle* mang đủ năng lượng để tạo điện tích giả trong DRAM, gây đảo bit ngẫu nhiên [10].
+- **Tia vũ trụ ở mực nước biển:** Năm 1996, **J. F. Ziegler** chỉ ra các ***cosmic-ray neutron*** (hạt neutron từ tia vũ trụ) chiếm khoảng 95% số hạt tương tác mạnh ở mực nước biển và là nguồn gốc đáng kể của *soft error* trên vi mạch hiện đại [11].
+- **Nhiễu chéo giữa các hàng DRAM (*Rowhammer*):** Năm 2014, **Yoongu Kim** và cộng sự công bố nghiên cứu thực nghiệm cho thấy khi các ô nhớ DRAM thu nhỏ mật độ, việc kích hoạt lặp đi lặp lại một hàng nhớ có thể làm rò điện tích và đảo bit ở hàng lân cận mà không hề truy cập trực tiếp vào hàng đó [12].
+
+Để đối phó với các sai lệch này, máy tính bổ sung thông tin dư thừa có kiểm soát. Cơ chế đơn giản nhất là ***parity bit*** (bit chẵn lẻ): gắn thêm 1 bit sao cho tổng số bit `1` luôn chẵn (hoặc lẻ), đủ để *phát hiện* một lỗi đơn lẻ nhưng không biết bit nào sai để sửa. Trên các hệ thống máy chủ và trạm làm việc đòi hỏi độ tin cậy cao, bộ nhớ sử dụng **ECC** (mã sửa lỗi — *Error-Correcting Code*), kế thừa nền tảng toán học về mã phát hiện và sửa lỗi do **Richard W. Hamming** công bố năm 1950 [9]. Cấu hình ECC phổ biến hiện đại là **SECDED** (sửa một bit lỗi và phát hiện hai bit lỗi đồng thời — *Single Error Correction, Double Error Detection*), thường bổ sung 8 bit kiểm tra cho mỗi 64 bit dữ liệu để tạo thành một đơn vị truyền 72 bit giữa thanh nhớ và bộ điều khiển.
+
+## Bảng tổng hợp các đơn vị và mốc chuẩn hóa
+
+| Năm | Tên / Chuẩn mực | Quy mô / Ý nghĩa cốt lõi | Ghi chú kỹ thuật |
+| :--- | :--- | :--- | :--- |
+| 1947–1948 | **Bit** (Tukey & Shannon) [1] | Đơn vị thông tin nhị phân cơ sở | Tukey đề xuất năm 1947; Shannon đưa vào lý thuyết thông tin năm 1948 |
+| 1950 | **Hamming code** [9] | Mã phát hiện và sửa lỗi bit | Đặt nền móng toán học cho ECC trên bộ nhớ và kênh truyền |
+| 1956 | **Byte** (*Project Stretch*) | Ban đầu định nghĩa rộng `1–6 bit` | Buchholz đặt tên ngày 11/6/1956, tránh nhầm `bite` với `bit` |
+| 1964 | **IBM System/360** [2] | Cố định byte `8-bit` trong kiến trúc phổ biến | Hỗ trợ EBCDIC và *packed BCD*, loại bỏ thiết kế 6-bit thuần túy |
+| 1963–1968 | **ASCII** (FIPS PUB 1) [3] | Mã hóa `7-bit` cho 128 ký tự | Phù hợp đặt gọn trong byte 8-bit; FIPS PUB 1 thông qua USASI X3.4-1968 |
+| 1972–1974 | **Intel 8008 / 8080 & Motorola 6800** | Vi xử lý 8-bit đại chúng | Củng cố byte 8-bit làm mặc định cho máy tính cá nhân và hệ nhúng |
+| 1979 | **Alpha-particle soft errors** [10] | Giải thích cơ chế đảo bit trong DRAM | May & Woods, *IEEE Trans. Electron Devices* 26(1):2–9 |
+| 1981 | **Octet** (RFC 791) [4] | Chuẩn hóa đúng `8 bit` trên gói tin mạng | Tránh mơ hồ với *byte* trên các kiến trúc không dùng 8 bit |
+| 1996 | **Cosmic-ray neutrons** [11] | Neutron tia vũ trụ gây *soft error* | Ziegler: khoảng 95% hạt tương tác mạnh ở mực nước biển |
+| 1998–1999 | **IEC 60027-2 Amendment 2** [7] | Ban hành tiền tố nhị phân `Ki`, `Mi`, `Gi`, `Ti` | Phân tách rõ lũy thừa `1024` khỏi tiền tố SI `1000` |
+| 2011 | **C11** (`CHAR_BIT >= 8`) [6] | Định nghĩa byte trừu tượng trong ngôn ngữ C | `sizeof(char) == 1`; không ép buộc cứng byte phải đúng 8 bit |
+| 2014 | **Rowhammer** (DRAM disturbance) [12] | Đảo bit giữa các hàng nhớ lân cận | Kim et al., ISCA 2014: nhiễu vật lý khi mật độ DRAM tăng cao |
+| 2025 | **IEC 80000-13:2025** [8] | Chuẩn hiện hành về đại lượng và đơn vị thông tin | Ấn bản 2.0, thay thế hoàn toàn IEC 80000-13:2008 |
+
+## Tạm kết
+
+Bit và byte tạo thành hai mặt bổ trợ của toàn bộ ngăn xếp máy tính. Ở tầng lý thuyết và vật lý, bit giúp đo lường thông tin và tận dụng biên độ chịu nhiễu của mạch hai trạng thái; ở tầng kiến trúc và hệ thống, byte 8-bit là điểm cân bằng lịch sử giữa biểu diễn ký tự, đánh địa chỉ bộ nhớ và tính gọn gàng của lũy thừa cơ số 2.
+
+Hiểu đúng ranh giới giữa hai đơn vị này — từ *alignment* và *bitmask* trong mã nguồn, sự khác nhau giữa `KB` và `KiB` hay `Mbps` và `MB/s`, đến bối cảnh diễn giải chuỗi byte và các cơ chế bảo vệ dữ liệu trước lỗi đảo bit vật lý — giúp lập trình viên đọc đúng điều đang thực sự diễn ra bên dưới các lớp trừu tượng của phần cứng và hệ điều hành.
+
+## Tài liệu tham khảo
+
+1. [Claude E. Shannon (1948), "A Mathematical Theory of Communication", *Bell System Technical Journal*, Vol. 27, No. 3, pp. 379–423](https://doi.org/10.1002/j.1538-7305.1948.tb01338.x)
+2. [G. M. Amdahl, G. A. Blaauw & F. P. Brooks Jr. (1964), "Architecture of the IBM System/360", *IBM Journal of Research and Development*, Vol. 8, No. 2, pp. 87–101](https://doi.org/10.1147/rd.82.0087)
+3. [National Bureau of Standards / NIST (1968), *FIPS PUB 1: Code for Information Interchange* (adopting USASI X3.4-1968)](https://www.govinfo.gov/app/details/GOVINFO-FIPS-FIPSPUB1)
+4. [Jon Postel, ed. (1981), *Internet Protocol*, RFC 791 (STD 5)](https://www.rfc-editor.org/info/rfc791)
+5. [François Yergeau (2003), *UTF-8, a transformation format of ISO 10646*, RFC 3629 (STD 63)](https://www.rfc-editor.org/info/rfc3629)
+6. [ISO/IEC JTC1/SC22/WG14 (2011), *Programming Languages — C (Draft N1570, ISO/IEC 9899:2011)*](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+7. [NIST, *Reference on Constants, Units, and Uncertainty — Prefixes for Binary Multiples*](https://physics.nist.gov/cuu/Units/binary.html)
+8. [IEC (2025), *IEC 80000-13:2025 — Quantities and units — Part 13: Information science and technology* (Ed. 2.0)](https://webstore.iec.ch/en/publication/67869)
+9. [Richard W. Hamming (1950), "Error Detecting and Error Correcting Codes", *Bell System Technical Journal*, Vol. 29, No. 2, pp. 147–160](https://doi.org/10.1002/j.1538-7305.1950.tb00463.x)
+10. [Timothy C. May & Murray H. Woods (1979), "Alpha-Particle-Induced Soft Errors in Dynamic Memories", *IEEE Transactions on Electron Devices*, Vol. 26 (ED-26), Issue 1, pp. 2–9](https://doi.org/10.1109/T-ED.1979.19370)
+11. [J. F. Ziegler (1996), "Terrestrial cosmic rays", *IBM Journal of Research and Development*, Vol. 40, Issue 1, pp. 19–40](https://doi.org/10.1147/rd.401.0019)
+12. [Yoongu Kim et al. (2014), "Flipping Bits in Memory Without Accessing Them: An Experimental Study of DRAM Disturbance Errors", *Proc. 41st ACM/IEEE ISCA*, pp. 361–372](https://doi.org/10.1109/ISCA.2014.6853210)
+
+*Các nguồn in ấn và tài liệu lưu trữ không có DOI trực tuyến được dẫn thông tin trong bài: John W. Tukey, "Sequential Conversion of Continuous Data to Digital Data" (bản ghi nhớ nội bộ Bell Labs, 9/1/1947, lưu trữ trong hồ sơ Herman H. Goldstine tại American Philosophical Society); Werner Buchholz, Stretch Memo No. 39G: "The Link System" (11/6/1956), Planning a Computer System: Project Stretch (McGraw-Hill, 1962, tr. 40) và thư gửi tạp chí BYTE Vol. 2, No. 2 (2/1977, tr. 144); chuẩn ASA X3.4-1963 và USASI X3.4-1968; tài liệu kỹ thuật IBM 704 (1954), IBM 7090 (1959), CDC 6400/6500/6600 (1964), DEC PDP-6 (1964) và PDP-10 (1966/1967); cùng các mốc phát hành vi xử lý Intel 8008 (4/1972), Intel 8080 (4/1974) và Motorola 6800 (công bố 3/1974, giao hàng cuối 1974).*
