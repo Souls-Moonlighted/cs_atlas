@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Bookmark, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { Bookmark, Compass, Info, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useEngagement } from '../../lib/engagement';
@@ -9,6 +9,9 @@ import { PalettePicker } from './PalettePicker';
 interface HeaderProps {
   onOpenSearch: () => void;
 }
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function BrandMark() {
   return (
@@ -37,11 +40,14 @@ export function BrandMark() {
 
 export function Header({ onOpenSearch }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
-  const { locale, toggleLocale } = useLocale();
+  const { locale, t, toggleLocale } = useLocale();
   const { bookmarkedSlugs } = useEngagement();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMac, setIsMac] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (typeof navigator !== 'undefined') {
@@ -55,45 +61,106 @@ export function Header({ onOpenSearch }: HeaderProps) {
 
   useEffect(() => {
     if (!mobileOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMobileOpen(false);
+
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
+    const backdropEl = backdropRef.current;
+    const drawerEl = drawerRef.current;
+
+    const handleBackdropScroll = (event: WheelEvent | TouchEvent) => {
+      event.preventDefault();
+    };
+
+    const handleDrawerWheel = (event: WheelEvent) => {
+      if (drawerEl && drawerEl.scrollHeight <= drawerEl.clientHeight) {
+        event.preventDefault();
       }
     };
+
+    backdropEl?.addEventListener('wheel', handleBackdropScroll, { passive: false });
+    backdropEl?.addEventListener('touchmove', handleBackdropScroll, { passive: false });
+    drawerEl?.addEventListener('wheel', handleDrawerWheel, { passive: false });
+
+    const rafId = window.requestAnimationFrame(() => {
+      const firstFocusable = drawerRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      firstFocusable?.focus();
+    });
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileOpen(false);
+        menuButtonRef.current?.focus();
+        return;
+      }
+
+      if (event.key === 'Tab' && drawerRef.current) {
+        const focusable = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        );
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (event.shiftKey) {
+          if (active === first || !drawerRef.current.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !drawerRef.current.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      backdropEl?.removeEventListener('wheel', handleBackdropScroll);
+      backdropEl?.removeEventListener('touchmove', handleBackdropScroll);
+      drawerEl?.removeEventListener('wheel', handleDrawerWheel);
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [mobileOpen]);
 
   const bookmarkCount = bookmarkedSlugs.length;
 
   return (
-    <header className="site-header">
+    <>
+    <header className={`site-header ${mobileOpen ? 'is-drawer-open' : ''}`}>
       <div className="container header-inner">
-        <Link to="/" className="brand-link" aria-label="CS Atlas Home">
+        <Link to="/" className="brand-link" aria-label={t.nav.homeAriaLabel}>
           <BrandMark />
           <span className="brand-wordmark">CS Atlas</span>
-          <span className="brand-coord" aria-hidden="true">
-            {locale === 'vi' ? 'VI' : 'EN'}
-          </span>
         </Link>
 
-        <nav className="desktop-nav" aria-label={locale === 'vi' ? 'Điều hướng chính' : 'Main navigation'}>
+        <nav className="desktop-nav" aria-label={t.nav.mainNavLabel}>
           <NavLink to="/" end className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}>
-            Atlas
+            {t.nav.atlas}
           </NavLink>
           <NavLink
             to="/bookmarks"
             className={({ isActive }) => `nav-link nav-link-bookmarks ${isActive ? 'is-active' : ''}`}
           >
-            <span>{locale === 'vi' ? 'Đã lưu' : 'Bookmarks'}</span>
+            <span>{t.nav.bookmarks}</span>
             {bookmarkCount > 0 && (
-              <span className="nav-count-pill" aria-label={`${bookmarkCount}`}>
+              <span className="nav-count-pill">
                 {bookmarkCount}
+                <span className="sr-only"> {t.nav.savedCountSuffix}</span>
               </span>
             )}
           </NavLink>
           <NavLink to="/about" className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}>
-            {locale === 'vi' ? 'Giới thiệu' : 'About'}
+            {t.nav.about}
           </NavLink>
         </nav>
 
@@ -102,11 +169,11 @@ export function Header({ onOpenSearch }: HeaderProps) {
             type="button"
             className="search-trigger"
             onClick={onOpenSearch}
-            aria-label={locale === 'vi' ? 'Mở tìm kiếm' : 'Open search'}
+            aria-label={t.nav.openSearch}
           >
             <Search size={15} strokeWidth={1.8} />
             <span className="search-trigger-label">
-              {locale === 'vi' ? 'Tìm kiếm...' : 'Search...'}
+              {location.pathname === '/' ? t.nav.quickSearchLabel : t.nav.searchPlaceholder}
             </span>
             <kbd className="search-kbd">{isMac ? '⌘K' : 'Ctrl+K'}</kbd>
           </button>
@@ -115,16 +182,8 @@ export function Header({ onOpenSearch }: HeaderProps) {
             type="button"
             className="locale-toggle"
             onClick={toggleLocale}
-            aria-label={
-              locale === 'vi'
-                ? 'Chuyển sang tiếng Anh'
-                : 'Switch to Vietnamese'
-            }
-            title={
-              locale === 'vi'
-                ? 'Switch to English'
-                : 'Chuyển sang Tiếng Việt'
-            }
+            aria-label={t.nav.switchToOtherLocale}
+            title={t.nav.switchLocaleTitle}
           >
             <span className={locale === 'en' ? 'is-active' : ''}>EN</span>
             <span className="locale-sep" aria-hidden="true">/</span>
@@ -137,44 +196,68 @@ export function Header({ onOpenSearch }: HeaderProps) {
             type="button"
             className="icon-btn"
             onClick={toggleTheme}
-            aria-label={
-              theme === 'dark'
-                ? locale === 'vi'
-                  ? 'Chuyển sang nền sáng'
-                  : 'Switch to light mode'
-                : locale === 'vi'
-                  ? 'Chuyển sang nền tối'
-                  : 'Switch to dark mode'
-            }
-            title={
-              theme === 'dark'
-                ? locale === 'vi'
-                  ? 'Nền sáng'
-                  : 'Light mode'
-                : locale === 'vi'
-                  ? 'Nền tối'
-                  : 'Dark mode'
-            }
+            aria-label={theme === 'dark' ? t.nav.switchToLight : t.nav.switchToDark}
+            title={theme === 'dark' ? t.nav.lightMode : t.nav.darkMode}
           >
             {theme === 'dark' ? <Sun size={16} strokeWidth={1.8} /> : <Moon size={16} strokeWidth={1.8} />}
           </button>
 
           <button
+            ref={menuButtonRef}
             type="button"
             className="icon-btn mobile-menu-btn"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
-            aria-label={locale === 'vi' ? 'Mở menu' : 'Toggle menu'}
+            aria-label={mobileOpen ? t.nav.closeMenu : t.nav.openMenu}
           >
             {mobileOpen ? <X size={18} strokeWidth={1.8} /> : <Menu size={18} strokeWidth={1.8} />}
+            {bookmarkCount > 0 && !mobileOpen && (
+              <span className="mobile-menu-badge" aria-hidden="true">
+                {bookmarkCount}
+              </span>
+            )}
           </button>
         </div>
       </div>
+    </header>
 
-      {mobileOpen && (
-        <div className="mobile-nav-drawer" id="mobile-nav-drawer">
+    {mobileOpen && (
+      <>
+        <div className="header-spacer" aria-hidden="true" />
+        <div
+          ref={backdropRef}
+          className="mobile-nav-backdrop"
+          aria-hidden="true"
+          onClick={() => {
+            setMobileOpen(false);
+            menuButtonRef.current?.focus();
+          }}
+        />
+        <div
+          ref={drawerRef}
+          className="mobile-nav-drawer"
+          id="mobile-nav-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.nav.mobileNavLabel}
+        >
           <div className="container mobile-nav-inner">
+            <div className="mobile-drawer-header">
+              <span className="mobile-drawer-title">{t.nav.mobileMenuTitle}</span>
+              <button
+                type="button"
+                className="icon-btn mobile-drawer-close"
+                onClick={() => {
+                  setMobileOpen(false);
+                  menuButtonRef.current?.focus();
+                }}
+                aria-label={t.nav.closeMenu}
+              >
+                <X size={18} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </div>
+
             <button
               type="button"
               className="mobile-search-btn"
@@ -183,31 +266,43 @@ export function Header({ onOpenSearch }: HeaderProps) {
                 onOpenSearch();
               }}
             >
-              <Search size={16} strokeWidth={1.8} />
-              <span>{locale === 'vi' ? 'Tìm bài viết, chủ đề...' : 'Search essays, tags...'}</span>
+              <Search size={16} strokeWidth={1.8} aria-hidden="true" />
+              <span>{t.searchModal.placeholder}</span>
             </button>
 
-            <nav className="mobile-nav-links" aria-label={locale === 'vi' ? 'Menu di động' : 'Mobile navigation'}>
+            <nav className="mobile-nav-links">
               <NavLink to="/" end className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}>
-                Atlas
+                <span className="mobile-nav-link-row">
+                  <Compass size={15} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{t.nav.atlas}</span>
+                </span>
               </NavLink>
               <NavLink
                 to="/bookmarks"
                 className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}
               >
                 <span className="mobile-nav-link-row">
-                  <Bookmark size={15} strokeWidth={1.8} />
-                  <span>{locale === 'vi' ? 'Đã lưu' : 'Bookmarks'}</span>
+                  <Bookmark size={15} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{t.nav.bookmarks}</span>
                 </span>
-                {bookmarkCount > 0 && <span className="nav-count-pill">{bookmarkCount}</span>}
+                {bookmarkCount > 0 && (
+                  <span className="nav-count-pill">
+                    {bookmarkCount}
+                    <span className="sr-only"> {t.nav.savedCountSuffix}</span>
+                  </span>
+                )}
               </NavLink>
               <NavLink to="/about" className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}>
-                {locale === 'vi' ? 'Giới thiệu' : 'About'}
+                <span className="mobile-nav-link-row">
+                  <Info size={15} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{t.nav.about}</span>
+                </span>
               </NavLink>
             </nav>
           </div>
         </div>
-      )}
-    </header>
+      </>
+    )}
+    </>
   );
 }

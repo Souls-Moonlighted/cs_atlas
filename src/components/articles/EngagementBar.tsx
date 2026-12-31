@@ -43,8 +43,8 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 export function EngagementBar({ slug, title, compact = false }: EngagementBarProps) {
-  const { locale } = useLocale();
-  const { isLiked, getLikeCount, toggleLike, isBookmarked, toggleBookmark } = useEngagement();
+  const { locale, t } = useLocale();
+  const { isLiked, getLikeCount, toggleLike, likeError, isBookmarked, toggleBookmark } = useEngagement();
 
   const liked = isLiked(slug);
   const likeCount = getLikeCount(slug);
@@ -342,6 +342,11 @@ export function EngagementBar({ slug, title, compact = false }: EngagementBarPro
           </div>
         )}
       </div>
+      {likeError && (
+        <span className="engagement-error" role="status" aria-live="polite">
+          {t.article.likeSyncError}
+        </span>
+      )}
     </div>
   );
 }

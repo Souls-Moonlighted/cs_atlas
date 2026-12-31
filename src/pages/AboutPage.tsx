@@ -3,8 +3,8 @@ import {
   ArrowLeft,
   Bookmark,
   Compass,
+  Cpu,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import { useLocale } from '../i18n/LocaleContext';
 import { ALL_ARTICLES } from '../lib/articles';
@@ -29,7 +29,7 @@ export function AboutPage() {
   const features = isVi
     ? [
         {
-          icon: Sparkles,
+          icon: Cpu,
           title: 'Minh họa & mô phỏng tương tác',
           description:
             interactiveCount === 0
@@ -40,7 +40,7 @@ export function AboutPage() {
           icon: Search,
           title: 'Gắn tag & tìm kiếm thông minh',
           description:
-            'Lọc bài theo nhiều tag cùng lúc, lọc riêng bài có mô phỏng và tìm kiếm tiếng Việt không cần dấu.',
+            'Lọc bài theo nhiều tag cùng lúc, lọc riêng bài tương tác và tìm kiếm tiếng Việt không cần dấu.',
         },
         {
           icon: Bookmark,
@@ -51,7 +51,7 @@ export function AboutPage() {
       ]
     : [
         {
-          icon: Sparkles,
+          icon: Cpu,
           title: 'Interactive Visualizations',
           description:
             interactiveCount === 0

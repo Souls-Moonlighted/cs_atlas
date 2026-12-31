@@ -100,6 +100,20 @@ function buildArticles(): BilingualArticle[] {
 
 export const ALL_ARTICLES: BilingualArticle[] = buildArticles();
 
+export const ARTICLE_LABS: Record<string, Array<{ en: string; vi: string }>> = {
+  'bits-and-bytes': [
+    { en: 'Struct Layout Lab', vi: 'Mô phỏng bố trí struct' },
+  ],
+  'how-computers-store-numbers': [
+    { en: "Two's Complement Lab", vi: "Mô phỏng two's complement" },
+    { en: 'IEEE 754 & FP8 Comparator', vi: 'So sánh IEEE 754 & FP8' },
+  ],
+};
+
+export function getArticleLabs(slug: string): Array<{ en: string; vi: string }> {
+  return ARTICLE_LABS[slug] ?? [];
+}
+
 export function getArticleBySlug(slug: string): BilingualArticle | undefined {
   return ALL_ARTICLES.find((article) => article.slug === slug);
 }
@@ -137,6 +151,41 @@ export function getAllTagsWithCounts(): Array<{ tag: string; count: number }> {
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => {
       if (b.count !== a.count) return b.count - a.count;
+      return a.tag.localeCompare(b.tag);
+    });
+}
+
+export function getFacetTagsWithCounts(
+  articles: BilingualArticle[],
+  options: Pick<FilterAndSortOptions, 'query' | 'selectedTags' | 'interactiveOnly' | 'locale'>,
+): Array<{ tag: string; count: number; totalCount: number }> {
+  const totals = new Map<string, number>();
+  for (const article of articles) {
+    for (const tag of article.tags) {
+      totals.set(tag, (totals.get(tag) ?? 0) + 1);
+    }
+  }
+
+  const normalizedSelected = Array.from(
+    new Set((options.selectedTags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean)),
+  );
+
+  return Array.from(totals.entries())
+    .map(([tag, totalCount]) => {
+      const nextTags = normalizedSelected.includes(tag)
+        ? normalizedSelected
+        : [...normalizedSelected, tag];
+      const count = filterAndSortArticles(articles, {
+        query: options.query,
+        selectedTags: nextTags,
+        interactiveOnly: options.interactiveOnly,
+        sortBy: 'newest',
+        locale: options.locale,
+      }).length;
+      return { tag, count, totalCount };
+    })
+    .sort((a, b) => {
+      if (b.totalCount !== a.totalCount) return b.totalCount - a.totalCount;
       return a.tag.localeCompare(b.tag);
     });
 }

@@ -5,9 +5,9 @@ import {
   ArrowLeft,
   Calendar,
   Clock,
+  Cpu,
   Info,
   RefreshCw,
-  Sparkles,
 } from 'lucide-react';
 import {
   getArticleBySlug,
@@ -26,7 +26,7 @@ import { NotFoundPage } from './NotFoundPage';
 export function ArticlePage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { locale, formatDate, getTagLabel } = useLocale();
+  const { locale, t, formatDate, getTagLabel } = useLocale();
 
   const article = slug ? getArticleBySlug(slug) : undefined;
 
@@ -123,8 +123,8 @@ export function ArticlePage() {
             <span className="category-label">{frontmatter.category}</span>
             {article.hasInteractive && (
               <span className="interactive-badge">
-                <Sparkles size={11} strokeWidth={2.2} aria-hidden="true" />
-                <span>{locale === 'vi' ? 'Tương tác' : 'Interactive'}</span>
+                <Cpu size={11} strokeWidth={2.2} aria-hidden="true" />
+                <span>{t.article.interactive}</span>
               </span>
             )}
           </div>

@@ -24,5 +24,9 @@ Thumbs.db
 # Logs
 *.log
 
-# Local draft articles (kept on machine, excluded from git & production builds)
+# Local draft articles 
 src/content/drafts/
+
+# Local AI instructions
+AGENTS.md
+GLOSSARY.md

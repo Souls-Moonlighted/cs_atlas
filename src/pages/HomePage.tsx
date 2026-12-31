@@ -1,47 +1,57 @@
-import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Compass, RotateCcw } from 'lucide-react';
+import { useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowDown, ArrowUpRight, Compass, RotateCcw } from 'lucide-react';
 import {
   ALL_ARTICLES,
   filterAndSortArticles,
   getAllTagsWithCounts,
+  getArticleLabs,
+  getFacetTagsWithCounts,
 } from '../lib/articles';
 import { useEngagement } from '../lib/engagement';
 import { useLocale } from '../i18n/LocaleContext';
 import { usePageSeo } from '../lib/seo';
 import { SearchAndFilterBar, type SortOption } from '../components/articles/SearchAndFilterBar';
 import { ArticleCard } from '../components/articles/ArticleCard';
+import heroAtlasEmblemImg from '../assets/hero-atlas-emblem.webp';
+
+function isValidSort(value: string | null): value is SortOption {
+  return value === 'newest' || value === 'updated' || value === 'liked';
+}
 
 export function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { locale } = useLocale();
-  const { getLikeCount } = useEngagement();
+  const { locale, t, getTagLabel } = useLocale();
+  const { getLikeCount, remoteAvailable } = useEngagement();
 
   usePageSeo({
     title:
       locale === 'vi'
         ? 'CS Atlas — Ghi chép về Khoa học Máy tính'
         : 'CS Atlas — Notes on Computer Science',
-    description:
-      locale === 'vi'
-        ? 'Nơi chia sẻ các bài viết song ngữ Anh–Việt về thuật toán, kiến trúc máy tính, hệ thống phân tán và nhiều chủ đề khoa học máy tính — kèm minh họa trực quan.'
-        : 'A personal bilingual publication covering algorithms, computer architecture, distributed systems, and more — pairing clear explanations with interactive visualizations.',
+    description: t.site.description,
     path: '/',
     type: 'website',
     robots: 'index, follow',
     locale,
   });
 
-  const [query, setQuery] = useState('');
-  const [interactiveOnly, setInteractiveOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<SortOption>('newest');
+  const query = searchParams.get('q') ?? '';
+  const interactiveOnly = searchParams.get('interactive') === '1';
+
+  const rawSort = searchParams.get('sort');
+  const sortBy: SortOption = isValidSort(rawSort)
+    ? rawSort === 'liked' && !remoteAvailable
+      ? 'newest'
+      : rawSort
+    : 'newest';
 
   const selectedTags = useMemo(() => {
     const raw = searchParams.getAll('tag');
     const tags: string[] = [];
     for (const item of raw) {
       for (const part of item.split(',')) {
-        const clean = part.trim();
+        const clean = part.trim().toLowerCase();
         if (clean && !tags.includes(clean)) {
           tags.push(clean);
         }
@@ -50,14 +60,38 @@ export function HomePage() {
     return tags;
   }, [searchParams]);
 
-  const tagsWithCounts = useMemo(() => getAllTagsWithCounts(), []);
-  const interactiveCount = useMemo(
-    () => ALL_ARTICLES.filter((a) => a.hasInteractive).length,
-    []
+  const allTags = useMemo(() => getAllTagsWithCounts(), []);
+  const knownTagSet = useMemo(() => new Set(allTags.map((item) => item.tag)), [allTags]);
+  const unknownSelectedTags = useMemo(
+    () => selectedTags.filter((tag) => !knownTagSet.has(tag)),
+    [selectedTags, knownTagSet],
   );
+  const knownSelectedTags = useMemo(
+    () => selectedTags.filter((tag) => knownTagSet.has(tag)),
+    [selectedTags, knownTagSet],
+  );
+
+  const facetTags = useMemo(
+    () =>
+      getFacetTagsWithCounts(ALL_ARTICLES, {
+        query,
+        selectedTags,
+        interactiveOnly,
+        locale,
+      }),
+    [query, selectedTags, interactiveOnly, locale],
+  );
+
+  const totalLabCount = useMemo(
+    () => ALL_ARTICLES.reduce((sum, article) => sum + getArticleLabs(article.slug).length, 0),
+    [],
+  );
+
+  const leadArticle = ALL_ARTICLES[0];
+
   const featuredArticles = useMemo(
     () => ALL_ARTICLES.filter((a) => a.featured),
-    []
+    [],
   );
 
   const filteredArticles = useMemo(() => {
@@ -75,8 +109,91 @@ export function HomePage() {
     query.trim().length > 0 ||
       selectedTags.length > 0 ||
       interactiveOnly ||
-      sortBy !== 'newest'
+      sortBy !== 'newest' ||
+      Boolean(rawSort && rawSort !== 'newest'),
   );
+
+  const essayUnit = (count: number) =>
+    locale === 'en' ? (count === 1 ? 'essay' : 'essays') : t.hero.metaEssays;
+
+  const labUnit = (count: number) =>
+    locale === 'en'
+      ? count === 1
+        ? 'interactive lab'
+        : 'interactive labs'
+      : t.hero.metaInteractive;
+
+  const emptyDiagnostic = useMemo(() => {
+    const causes: string[] = [];
+    const trimmedQuery = query.trim();
+
+    if (unknownSelectedTags.length > 0) {
+      const names = unknownSelectedTags.map((tag) => `"${tag}"`).join(', ');
+      causes.push(
+        locale === 'vi'
+          ? `chủ đề không tồn tại (${names})`
+          : `unknown topic (${names})`,
+      );
+    }
+
+    if (trimmedQuery.length > 0) {
+      causes.push(
+        locale === 'vi'
+          ? `từ khóa "${trimmedQuery}"`
+          : `search query "${trimmedQuery}"`,
+      );
+    }
+
+    if (knownSelectedTags.length > 0) {
+      const labels = knownSelectedTags.map((tag) => getTagLabel(tag)).join(' + ');
+      causes.push(
+        locale === 'vi'
+          ? `chủ đề ${labels}`
+          : knownSelectedTags.length > 1
+            ? `topic combination (${labels})`
+            : `topic ${labels}`,
+      );
+    }
+
+    if (interactiveOnly) {
+      causes.push(
+        locale === 'vi'
+          ? `bộ lọc "${t.filters.interactiveOnly}"`
+          : `the "${t.filters.interactiveOnly}" filter`,
+      );
+    }
+
+    if (causes.length === 0) return t.filters.emptyBody;
+
+    const joined =
+      causes.length === 1
+        ? causes[0]
+        : locale === 'vi'
+          ? `${causes.slice(0, -1).join(', ')} và ${causes[causes.length - 1]}`
+          : `${causes.slice(0, -1).join(', ')} and ${causes[causes.length - 1]}`;
+
+    return locale === 'vi'
+      ? `Không có bài viết nào khớp ${joined}. ${t.filters.emptyBody}`
+      : `No essays match ${joined}. ${t.filters.emptyBody}`;
+  }, [query, unknownSelectedTags, knownSelectedTags, interactiveOnly, locale, getTagLabel, t]);
+
+  const showFeaturedSection =
+    ALL_ARTICLES.length >= 6 &&
+    featuredArticles.length > 0 &&
+    featuredArticles.length < ALL_ARTICLES.length &&
+    !hasActiveFilters;
+
+  const displayedFeatured = showFeaturedSection ? featuredArticles.slice(0, 2) : [];
+
+  const handleQueryChange = (nextQuery: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextQuery.length > 0) {
+      next.set('q', nextQuery);
+    } else {
+      next.delete('q');
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   const updateSelectedTags = (nextTags: string[]) => {
     const next = new URLSearchParams(searchParams);
@@ -84,104 +201,127 @@ export function HomePage() {
     for (const tag of nextTags) {
       next.append('tag', tag);
     }
-    setSearchParams(next, { replace: true });
+    setSearchParams(next);
   };
 
   const handleToggleTag = (tag: string) => {
-    if (selectedTags.includes(tag)) {
-      updateSelectedTags(selectedTags.filter((t) => t !== tag));
-    } else {
-      updateSelectedTags([...selectedTags, tag]);
+    const clean = tag.trim().toLowerCase();
+    if (selectedTags.includes(clean)) {
+      updateSelectedTags(selectedTags.filter((item) => item !== clean));
+      return;
     }
+
+    const nextTags = [...selectedTags, clean];
+    if (selectedTags.length > 0) {
+      const intersectionCount = filterAndSortArticles(ALL_ARTICLES, {
+        query,
+        selectedTags: nextTags,
+        interactiveOnly,
+        sortBy: 'newest',
+        locale,
+      }).length;
+      if (intersectionCount === 0) {
+        updateSelectedTags([clean]);
+        return;
+      }
+    }
+
+    updateSelectedTags(nextTags);
+  };
+
+  const handleToggleInteractive = () => {
+    const next = new URLSearchParams(searchParams);
+    if (interactiveOnly) {
+      next.delete('interactive');
+    } else {
+      next.set('interactive', '1');
+    }
+    setSearchParams(next);
+  };
+
+  const handleSortChange = (nextSort: SortOption) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextSort === 'newest') {
+      next.delete('sort');
+    } else {
+      next.set('sort', nextSort);
+    }
+    setSearchParams(next);
   };
 
   const handleReset = () => {
-    setQuery('');
-    setInteractiveOnly(false);
-    setSortBy('newest');
-    if (selectedTags.length > 0) {
-      updateSelectedTags([]);
-    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('q');
+    next.delete('tag');
+    next.delete('interactive');
+    next.delete('sort');
+    setSearchParams(next);
   };
 
   return (
     <div className="home-page">
-      <section className="hero-section">
-        <div className="hero-grid-bg" aria-hidden="true" />
+      <section className="hero-section" aria-labelledby="hero-title">
         <div className="container hero-inner">
           <div className="hero-content">
-            <div className="hero-eyebrow">
-              <Compass size={14} strokeWidth={1.9} aria-hidden="true" />
+            <h1 id="hero-title" className="hero-title">{t.hero.title}</h1>
+            <p className="hero-subtitle">{t.hero.subtitle}</p>
+            <p className="hero-meta-strip" aria-label={t.hero.metaAriaLabel}>
               <span>
-                {locale === 'vi'
-                  ? 'KHOA HỌC MÁY TÍNH · SONG NGỮ EN / VI'
-                  : 'COMPUTER SCIENCE · BILINGUAL EN / VI'}
+                <strong>{ALL_ARTICLES.length}</strong> {essayUnit(ALL_ARTICLES.length)}
               </span>
-            </div>
-
-            <h1 className="hero-title">
-              {locale === 'vi'
-                ? 'Ghi chép về khoa học máy tính — từ lịch sử, lý thuyết đến hệ thống.'
-                : 'Notes on computer science — from history and theory to systems.'}
-            </h1>
-
-            <p className="hero-subtitle">
-              {locale === 'vi'
-                ? 'Nơi chia sẻ các bài viết song ngữ Anh–Việt về thuật toán, kiến trúc máy tính, hệ thống phân tán và nhiều chủ đề khoa học máy tính — kèm minh họa trực quan để dễ quan sát và thử nghiệm.'
-                : 'A personal bilingual publication covering algorithms, computer architecture, distributed systems, and more — pairing clear explanations with interactive visualizations.'}
+              <span className="hero-meta-sep" aria-hidden="true">·</span>
+              <span>
+                <strong>{totalLabCount}</strong> {labUnit(totalLabCount)}
+              </span>
+              <span className="hero-meta-sep" aria-hidden="true">·</span>
+              <span>{t.hero.metaBilingual}</span>
             </p>
+            <div className="hero-actions">
+              {leadArticle && (
+                <Link to={`/articles/${leadArticle.slug}`} className="btn btn-primary hero-read-cta">
+                  <span>{t.hero.startReading}</span>
+                  <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
+                </Link>
+              )}
+              <a href="#catalog-heading" className="hero-index-cta">
+                <span>{t.hero.exploreIndex}</span>
+                <ArrowDown size={15} strokeWidth={2} aria-hidden="true" />
+              </a>
+            </div>
           </div>
 
-          <aside className="hero-stats" aria-label={locale === 'vi' ? 'Thống kê' : 'Atlas index stats'}>
-            <div className="hero-stat-item">
-              <span className="hero-stat-value">{String(ALL_ARTICLES.length).padStart(2, '0')}</span>
-              <span className="hero-stat-label">
-                {locale === 'vi' ? 'Bài viết' : 'Articles'}
-              </span>
-            </div>
-            <div className="hero-stat-item">
-              <span className="hero-stat-value">{String(interactiveCount).padStart(2, '0')}</span>
-              <span className="hero-stat-label">
-                {locale === 'vi' ? 'Mô phỏng' : 'Interactive'}
-              </span>
-            </div>
-            <div className="hero-stat-item">
-              <span className="hero-stat-value">{String(tagsWithCounts.length).padStart(2, '0')}</span>
-              <span className="hero-stat-label">
-                {locale === 'vi' ? 'Chủ đề' : 'Topics'}
-              </span>
-            </div>
-            <div className="hero-stat-item">
-              <span className="hero-stat-value">EN·VI</span>
-              <span className="hero-stat-label">
-                {locale === 'vi' ? 'Song ngữ' : 'Bilingual'}
-              </span>
-            </div>
-          </aside>
+          <div className="hero-art-wrap">
+            <img
+              src={heroAtlasEmblemImg}
+              alt=""
+              aria-hidden="true"
+              width={960}
+              height={720}
+              className="hero-art"
+              loading="eager"
+              decoding="async"
+            />
+          </div>
         </div>
       </section>
 
       <div className="container home-body">
-        {ALL_ARTICLES.length > 0 && !hasActiveFilters && featuredArticles.length > 0 && (
+        {displayedFeatured.length > 0 && (
           <section className="featured-section" aria-labelledby="featured-heading">
             <div className="section-heading-row">
               <h2 id="featured-heading" className="section-heading">
-                {locale === 'vi' ? 'Bài viết nổi bật' : 'Featured Articles'}
+                {t.sections.featuredTitle}
               </h2>
               <span className="section-heading-rule" aria-hidden="true" />
-              <span className="section-heading-meta">
-                {locale === 'vi' ? 'Tuyển chọn' : 'Curated'}
-              </span>
+              <span className="section-heading-meta">{t.sections.featuredMeta}</span>
             </div>
 
             <div className="featured-grid">
-              {featuredArticles.map((article) => (
+              {displayedFeatured.map((article) => (
                 <ArticleCard
                   key={article.slug}
                   article={article}
                   variant="featured"
-                  selectedTags={selectedTags}
-                  onTagClick={handleToggleTag}
                 />
               ))}
             </div>
@@ -191,11 +331,11 @@ export function HomePage() {
         <section className="catalog-section" aria-labelledby="catalog-heading">
           <div className="section-heading-row">
             <h2 id="catalog-heading" className="section-heading">
-              {locale === 'vi' ? 'Toàn bộ mục lục' : 'Complete Index'}
+              {t.sections.indexTitle}
             </h2>
             <span className="section-heading-rule" aria-hidden="true" />
             <span className="section-heading-meta">
-              {filteredArticles.length} {locale === 'vi' ? 'bài' : 'entries'}
+              {filteredArticles.length} {essayUnit(filteredArticles.length)}
             </span>
           </div>
 
@@ -204,11 +344,7 @@ export function HomePage() {
               <div className="empty-state-icon" aria-hidden="true">
                 <Compass size={28} strokeWidth={1.5} />
               </div>
-              <h3 className="empty-state-title">
-                {locale === 'vi'
-                  ? 'Chưa có bài viết nào'
-                  : 'No articles published yet'}
-              </h3>
+              <h3 className="empty-state-title">{t.sections.emptyPublishedTitle}</h3>
               <p className="empty-state-text">
                 {locale === 'vi' ? (
                   <>
@@ -218,7 +354,7 @@ export function HomePage() {
                   </>
                 ) : (
                   <>
-                    Add your first bilingual post under{' '}
+                    Add your first bilingual essay under{' '}
                     <code>src/content/articles/&lt;slug&gt;/&#123;en,vi&#125;.mdx</code>{' '}
                     to start building CS Atlas.
                   </>
@@ -229,14 +365,16 @@ export function HomePage() {
             <>
               <SearchAndFilterBar
                 query={query}
-                onQueryChange={setQuery}
-                tagsWithCounts={tagsWithCounts}
+                onQueryChange={handleQueryChange}
+                tagsWithCounts={facetTags}
                 selectedTags={selectedTags}
+                unknownSelectedTags={unknownSelectedTags}
                 onToggleTag={handleToggleTag}
                 interactiveOnly={interactiveOnly}
-                onToggleInteractive={() => setInteractiveOnly((prev) => !prev)}
+                onToggleInteractive={handleToggleInteractive}
                 sortBy={sortBy}
-                onSortChange={setSortBy}
+                onSortChange={handleSortChange}
+                remoteAvailable={remoteAvailable}
                 resultCount={filteredArticles.length}
                 totalCount={ALL_ARTICLES.length}
                 hasActiveFilters={hasActiveFilters}
@@ -248,19 +386,11 @@ export function HomePage() {
                   <div className="empty-state-icon" aria-hidden="true">
                     <Compass size={28} strokeWidth={1.5} />
                   </div>
-                  <h3 className="empty-state-title">
-                    {locale === 'vi'
-                      ? 'Không có bài viết nào khớp bộ lọc'
-                      : 'No essays match your current filters'}
-                  </h3>
-                  <p className="empty-state-text">
-                    {locale === 'vi'
-                      ? 'Thử bỏ bớt một vài chủ đề, tắt chế độ chỉ xem bài tương tác, hoặc xóa từ khóa tìm kiếm.'
-                      : 'Try clearing a tag filter, disabling the interactive-only toggle, or broadening your search terms.'}
-                  </p>
+                  <h3 className="empty-state-title">{t.filters.emptyTitle}</h3>
+                  <p className="empty-state-text">{emptyDiagnostic}</p>
                   <button type="button" className="btn btn-primary" onClick={handleReset}>
                     <RotateCcw size={15} strokeWidth={2} />
-                    <span>{locale === 'vi' ? 'Đặt lại bộ lọc' : 'Reset filters'}</span>
+                    <span>{t.filters.reset}</span>
                   </button>
                 </div>
               ) : (
@@ -269,8 +399,6 @@ export function HomePage() {
                     <ArticleCard
                       key={article.slug}
                       article={article}
-                      selectedTags={selectedTags}
-                      onTagClick={handleToggleTag}
                     />
                   ))}
                 </div>

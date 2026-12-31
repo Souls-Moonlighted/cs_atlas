@@ -1,26 +1,21 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { Bookmark, Clock, Heart, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Bookmark, Clock, Cpu } from 'lucide-react';
 import type { BilingualArticle } from '../../types/article';
-import { resolveArticleEntry } from '../../lib/articles';
+import { getArticleLabs, normalizeSearchText, resolveArticleEntry } from '../../lib/articles';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useEngagement } from '../../lib/engagement';
 
 interface ArticleCardProps {
   article: BilingualArticle;
-  onTagClick?: (tag: string) => void;
-  selectedTags?: string[];
   variant?: 'default' | 'featured';
 }
 
 export function ArticleCard({
   article,
-  onTagClick,
-  selectedTags = [],
   variant = 'default',
 }: ArticleCardProps) {
-  const navigate = useNavigate();
-  const { locale, formatDate, getTagLabel } = useLocale();
-  const { isLiked, getLikeCount, toggleLike, isBookmarked, toggleBookmark } = useEngagement();
+  const { locale, t, formatDate, getTagLabel } = useLocale();
+  const { isBookmarked, toggleBookmark } = useEngagement();
 
   const { entry, isFallback, resolvedLocale } = resolveArticleEntry(article, locale);
   const { frontmatter } = entry;
@@ -28,28 +23,27 @@ export function ArticleCard({
   const publishedAt = frontmatter.publishedAt || article.publishedAt;
   const rawUpdatedAt = frontmatter.updatedAt ?? article.updatedAt;
   const hasUpdatedDate = Boolean(
-    rawUpdatedAt && rawUpdatedAt.trim().length > 0 && rawUpdatedAt !== publishedAt
+    rawUpdatedAt && rawUpdatedAt.trim().length > 0 && rawUpdatedAt !== publishedAt,
   );
 
-  const liked = isLiked(article.slug);
-  const likeCount = getLikeCount(article.slug);
   const bookmarked = isBookmarked(article.slug);
+  const labs = getArticleLabs(article.slug);
 
-  const handleTagClick = (event: React.MouseEvent<HTMLButtonElement>, tag: string) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (onTagClick) {
-      onTagClick(tag);
-    } else {
-      navigate(`/?tag=${encodeURIComponent(tag)}`);
+  const displayTags = (() => {
+    if (article.tags.length <= 3) return article.tags;
+    const categoryNorm = normalizeSearchText(frontmatter.category);
+    const distinct: string[] = [];
+    const overlapping: string[] = [];
+    for (const tag of article.tags) {
+      const labelNorm = normalizeSearchText(getTagLabel(tag));
+      if (categoryNorm.includes(labelNorm)) {
+        overlapping.push(tag);
+      } else {
+        distinct.push(tag);
+      }
     }
-  };
-
-  const handleLikeClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    toggleLike(article.slug);
-  };
+    return [...distinct, ...overlapping].slice(0, 3);
+  })();
 
   const handleBookmarkClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -61,26 +55,21 @@ export function ArticleCard({
     <article className={`article-card ${variant === 'featured' ? 'is-featured' : ''}`}>
       <div className="article-card-header">
         <div className="article-card-plate-group">
-          <span className="category-label">{frontmatter.category}</span>
+          <span className="category-label" title={frontmatter.category}>
+            {frontmatter.category}
+          </span>
         </div>
 
         <div className="article-card-badges">
           {isFallback && (
-            <span
-              className="fallback-chip"
-              title={
-                locale === 'vi'
-                  ? 'Chưa có bản dịch tiếng Việt'
-                  : 'Not yet translated to English'
-              }
-            >
+            <span className="fallback-chip" title={t.article.fallbackChipTitle}>
               {resolvedLocale.toUpperCase()}
             </span>
           )}
           {article.hasInteractive && (
             <span className="interactive-badge">
-              <Sparkles size={11} strokeWidth={2.2} aria-hidden="true" />
-              <span>{locale === 'vi' ? 'Tương tác' : 'Interactive'}</span>
+              <Cpu size={11} strokeWidth={2.2} aria-hidden="true" />
+              <span>{t.article.interactive}</span>
             </span>
           )}
         </div>
@@ -88,40 +77,41 @@ export function ArticleCard({
 
       <Link to={`/articles/${article.slug}`} className="article-card-link">
         <h3 className="article-card-title">{frontmatter.title}</h3>
-        <p className="article-card-summary">{frontmatter.summary}</p>
       </Link>
+      <p className="article-card-summary">{frontmatter.summary}</p>
 
-      <div className="article-card-tags">
-        {article.tags.map((tag) => {
-          const isSelected = selectedTags.includes(tag);
-          return (
-            <button
-              key={tag}
-              type="button"
-              className={`tag-chip ${isSelected ? 'is-active' : ''}`}
-              onClick={(e) => handleTagClick(e, tag)}
-            >
+      {labs.length > 0 && (
+        <div className="article-card-labs">
+          {labs.map((lab) => (
+            <span key={lab.en} className="article-card-lab-item">
+              <Cpu size={11} strokeWidth={2} aria-hidden="true" />
+              <span>{lab[locale]}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {displayTags.length > 0 && (
+        <div className="article-card-tags">
+          {displayTags.map((tag) => (
+            <span key={tag} className="tag-meta">
               {getTagLabel(tag)}
-            </button>
-          );
-        })}
-      </div>
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="article-card-footer">
         <div className="article-card-meta">
           <div className="article-card-dates">
             <span className="meta-date">
-              <span className="meta-date-label">
-                {locale === 'vi' ? 'Đăng' : 'Published'}
-              </span>{' '}
+              <span className="meta-date-label">{t.article.publishedShort}</span>{' '}
               <time dateTime={publishedAt}>{formatDate(publishedAt, locale)}</time>
             </span>
             {hasUpdatedDate && rawUpdatedAt && (
               <span className="meta-date is-updated">
                 <span className="meta-sep" aria-hidden="true">·</span>
-                <span className="meta-date-label">
-                  {locale === 'vi' ? 'Cập nhật' : 'Updated'}
-                </span>{' '}
+                <span className="meta-date-label">{t.article.updated}</span>{' '}
                 <time dateTime={rawUpdatedAt}>{formatDate(rawUpdatedAt, locale)}</time>
               </span>
             )}
@@ -129,7 +119,7 @@ export function ArticleCard({
           <span className="meta-reading-time">
             <Clock size={12} strokeWidth={1.9} aria-hidden="true" />
             <span>
-              {frontmatter.readingTime} {locale === 'vi' ? 'phút đọc' : 'min read'}
+              {frontmatter.readingTime} {t.article.minRead}
             </span>
           </span>
         </div>
@@ -137,59 +127,15 @@ export function ArticleCard({
         <div className="article-card-actions">
           <button
             type="button"
-            className={`card-action-btn like-action ${liked ? 'is-active' : ''}`}
-            onClick={handleLikeClick}
-            aria-pressed={liked}
-            aria-label={
-              liked
-                ? locale === 'vi'
-                  ? `Bỏ thích ${frontmatter.title}`
-                  : `Unlike ${frontmatter.title}`
-                : locale === 'vi'
-                  ? `Thích ${frontmatter.title}`
-                  : `Like ${frontmatter.title}`
-            }
-            title={
-              liked
-                ? locale === 'vi'
-                  ? 'Bỏ thích'
-                  : 'Unlike'
-                : locale === 'vi'
-                  ? 'Thích'
-                  : 'Like'
-            }
-          >
-            <Heart
-              size={14}
-              strokeWidth={1.85}
-              fill={liked ? 'currentColor' : 'none'}
-            />
-            <span className="card-action-count">{likeCount}</span>
-          </button>
-
-          <button
-            type="button"
             className={`card-action-btn bookmark-action ${bookmarked ? 'is-active' : ''}`}
             onClick={handleBookmarkClick}
             aria-pressed={bookmarked}
             aria-label={
               bookmarked
-                ? locale === 'vi'
-                  ? `Bỏ lưu ${frontmatter.title}`
-                  : `Remove bookmark for ${frontmatter.title}`
-                : locale === 'vi'
-                  ? `Lưu ${frontmatter.title}`
-                  : `Bookmark ${frontmatter.title}`
+                ? `${t.article.removeBookmark}: ${frontmatter.title}`
+                : `${t.article.bookmarkEssay}: ${frontmatter.title}`
             }
-            title={
-              bookmarked
-                ? locale === 'vi'
-                  ? 'Đã lưu'
-                  : 'Bookmarked'
-                : locale === 'vi'
-                  ? 'Lưu bài viết'
-                  : 'Save essay'
-            }
+            title={bookmarked ? t.article.bookmarked : t.article.bookmarkEssay}
           >
             <Bookmark
               size={14}

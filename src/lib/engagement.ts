@@ -26,8 +26,16 @@ interface LikeMutationResponse {
   liked?: boolean;
 }
 
+export interface BookmarkNotice {
+  slug: string;
+  action: 'added' | 'removed';
+}
+
 export interface EngagementContextValue {
   visitorId: string;
+  remoteAvailable: boolean;
+  likeError: string | null;
+  clearLikeError: () => void;
   isLiked: (slug: string) => boolean;
   getLikeCount: (slug: string) => number;
   toggleLike: (slug: string) => void;
@@ -35,6 +43,8 @@ export interface EngagementContextValue {
   isBookmarked: (slug: string) => boolean;
   toggleBookmark: (slug: string) => void;
   clearBookmarks: () => void;
+  bookmarkNotice: BookmarkNotice | null;
+  clearBookmarkNotice: () => void;
 }
 
 const EngagementContext = createContext<EngagementContextValue | null>(null);
@@ -106,12 +116,66 @@ export function EngagementProvider({ children }: { children: ReactNode }) {
   const [likesMap, setLikesMap] = useState<Record<string, string>>(loadLikesMap);
   const [serverCounts, setServerCounts] = useState<Record<string, number>>({});
   const [remoteAvailable, setRemoteAvailable] = useState<boolean>(false);
+  const [likeError, setLikeError] = useState<string | null>(null);
   const [bookmarkedSlugs, setBookmarkedSlugs] = useState<string[]>(loadBookmarks);
+  const [bookmarkNotice, setBookmarkNotice] = useState<BookmarkNotice | null>(null);
 
   const likesMapRef = useRef<Record<string, string>>(likesMap);
   const serverCountsRef = useRef<Record<string, number>>(serverCounts);
   const remoteAvailableRef = useRef<boolean>(remoteAvailable);
+  const bookmarkedSlugsRef = useRef<string[]>(bookmarkedSlugs);
   const pendingSlugsRef = useRef<Set<string>>(new Set());
+  const likeErrorTimerRef = useRef<number | null>(null);
+  const bookmarkNoticeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (likeErrorTimerRef.current !== null) {
+        window.clearTimeout(likeErrorTimerRef.current);
+      }
+      if (bookmarkNoticeTimerRef.current !== null) {
+        window.clearTimeout(bookmarkNoticeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearBookmarkNotice = useCallback(() => {
+    if (bookmarkNoticeTimerRef.current !== null) {
+      window.clearTimeout(bookmarkNoticeTimerRef.current);
+      bookmarkNoticeTimerRef.current = null;
+    }
+    setBookmarkNotice(null);
+  }, []);
+
+  const reportBookmarkNotice = useCallback((slug: string, action: 'added' | 'removed') => {
+    if (bookmarkNoticeTimerRef.current !== null) {
+      window.clearTimeout(bookmarkNoticeTimerRef.current);
+    }
+    setBookmarkNotice({ slug, action });
+    bookmarkNoticeTimerRef.current = window.setTimeout(() => {
+      setBookmarkNotice(null);
+      bookmarkNoticeTimerRef.current = null;
+    }, 3500);
+  }, []);
+
+  const clearLikeError = useCallback(() => {
+    if (likeErrorTimerRef.current !== null) {
+      window.clearTimeout(likeErrorTimerRef.current);
+      likeErrorTimerRef.current = null;
+    }
+    setLikeError(null);
+  }, []);
+
+  const reportLikeError = useCallback((code: string) => {
+    if (likeErrorTimerRef.current !== null) {
+      window.clearTimeout(likeErrorTimerRef.current);
+    }
+    setLikeError(code);
+    likeErrorTimerRef.current = window.setTimeout(() => {
+      setLikeError(null);
+      likeErrorTimerRef.current = null;
+    }, 4000);
+  }, []);
 
   useEffect(() => {
     likesMapRef.current = likesMap;
@@ -134,6 +198,7 @@ export function EngagementProvider({ children }: { children: ReactNode }) {
   }, [likesMap]);
 
   useEffect(() => {
+    bookmarkedSlugsRef.current = bookmarkedSlugs;
     try {
       window.localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarkedSlugs));
     } catch {
@@ -313,13 +378,14 @@ export function EngagementProvider({ children }: { children: ReactNode }) {
               ...prev,
               [slug]: prevServerCount,
             }));
+            reportLikeError('sync-failed');
           }
         } finally {
           pendingSlugsRef.current.delete(slug);
         }
       })();
     },
-    [visitorId],
+    [visitorId, reportLikeError],
   );
 
   const isBookmarked = useCallback(
@@ -327,23 +393,31 @@ export function EngagementProvider({ children }: { children: ReactNode }) {
     [bookmarkedSlugs],
   );
 
-  const toggleBookmark = useCallback((slug: string): void => {
-    if (!slug) return;
-    setBookmarkedSlugs((prev) => {
-      if (prev.includes(slug)) {
-        return prev.filter((item) => item !== slug);
-      }
-      return [slug, ...prev];
-    });
-  }, []);
+  const toggleBookmark = useCallback(
+    (slug: string): void => {
+      if (!slug) return;
+      const prev = bookmarkedSlugsRef.current;
+      const wasBookmarked = prev.includes(slug);
+      const next = wasBookmarked ? prev.filter((item) => item !== slug) : [slug, ...prev];
+      bookmarkedSlugsRef.current = next;
+      setBookmarkedSlugs(next);
+      reportBookmarkNotice(slug, wasBookmarked ? 'removed' : 'added');
+    },
+    [reportBookmarkNotice],
+  );
 
   const clearBookmarks = useCallback((): void => {
+    bookmarkedSlugsRef.current = [];
     setBookmarkedSlugs([]);
-  }, []);
+    clearBookmarkNotice();
+  }, [clearBookmarkNotice]);
 
   const value = useMemo<EngagementContextValue>(
     () => ({
       visitorId,
+      remoteAvailable,
+      likeError,
+      clearLikeError,
       isLiked,
       getLikeCount,
       toggleLike,
@@ -351,9 +425,14 @@ export function EngagementProvider({ children }: { children: ReactNode }) {
       isBookmarked,
       toggleBookmark,
       clearBookmarks,
+      bookmarkNotice,
+      clearBookmarkNotice,
     }),
     [
       visitorId,
+      remoteAvailable,
+      likeError,
+      clearLikeError,
       isLiked,
       getLikeCount,
       toggleLike,
@@ -361,6 +440,8 @@ export function EngagementProvider({ children }: { children: ReactNode }) {
       isBookmarked,
       toggleBookmark,
       clearBookmarks,
+      bookmarkNotice,
+      clearBookmarkNotice,
     ],
   );
 

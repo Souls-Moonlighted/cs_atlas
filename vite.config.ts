@@ -29,9 +29,23 @@ const mdxPlugin = {
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, '.', '');
+  const devLikesPlugin: PluginOption = {
+    name: 'cs-atlas-dev-likes-stub',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = (req as { url?: string }).url;
+        if (url && (url === '/api/likes' || url.startsWith('/api/likes?') || url.startsWith('/api/likes/'))) {
+          res.statusCode = 204;
+          res.end();
+          return;
+        }
+        next();
+      });
+    },
+  };
   return {
     base: env.VITE_BASE_PATH || '/',
-    plugins: [mdxPlugin, react()],
+    plugins: [mdxPlugin, react(), devLikesPlugin],
     resolve: {
       alias: {
         'virtual:draft-articles':

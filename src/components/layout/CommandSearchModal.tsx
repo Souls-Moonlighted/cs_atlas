@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, FileText, Hash, Search, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Cpu, FileText, Hash, Search, X } from 'lucide-react';
 import {
   ALL_ARTICLES,
   filterAndSortArticles,
@@ -16,44 +16,29 @@ interface CommandSearchModalProps {
   onClose: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function CommandSearchModal({ open, onClose }: CommandSearchModalProps) {
   const navigate = useNavigate();
-  const { locale, getTagLabel, formatDate } = useLocale();
+  const { locale, t, getTagLabel, formatDate } = useLocale();
   const { getLikeCount } = useEngagement();
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const modalRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    setQuery('');
-
-    const rafId = window.requestAnimationFrame(() => {
-      inputRef.current?.focus();
-    });
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.cancelAnimationFrame(rafId);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open, onClose]);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const resultRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const navigatingRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const allTags = useMemo(() => getAllTagsWithCounts(), []);
 
   const matchingTags = useMemo(() => {
     const norm = normalizeSearchText(query);
-    if (!norm) return allTags.slice(0, 8);
+    if (!norm) return allTags;
     return allTags.filter(({ tag }) => {
       const label = getTagLabel(tag);
       return (
@@ -74,29 +59,134 @@ export function CommandSearchModal({ open, onClose }: CommandSearchModalProps) {
     });
   }, [query, locale, getLikeCount]);
 
+  useEffect(() => {
+    if (matchingArticles.length === 0) {
+      setActiveIndex(-1);
+    } else {
+      setActiveIndex(0);
+    }
+  }, [query, open, matchingArticles.length]);
+
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    resultRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    navigatingRef.current = false;
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    setQuery('');
+
+    const rafId = window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+
+      if (event.key === 'Tab' && modalRef.current) {
+        const focusable = Array.from(
+          modalRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        );
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (event.shiftKey) {
+          if (active === first || !modalRef.current.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !modalRef.current.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener('keydown', handleKeyDown);
+      if (!navigatingRef.current) {
+        if (previousFocusRef.current?.isConnected) {
+          previousFocusRef.current.focus();
+        } else {
+          const candidates = Array.from(
+            document.querySelectorAll<HTMLElement>('.mobile-menu-btn, .search-trigger'),
+          );
+          const visibleFallback =
+            candidates.find((el) => el.getClientRects().length > 0) ?? candidates[0];
+          visibleFallback?.focus();
+        }
+      }
+    };
+  }, [open]);
+
   if (!open) return null;
 
   const handleSelectArticle = (slug: string) => {
+    navigatingRef.current = true;
     onClose();
     navigate(`/articles/${slug}`);
   };
 
   const handleSelectTag = (tag: string) => {
+    navigatingRef.current = true;
     onClose();
-    navigate(`/?tag=${encodeURIComponent(tag)}`);
+    navigate(`/?tag=${encodeURIComponent(tag)}#catalog-heading`, {
+      state: { scrollToHash: true },
+    });
   };
+
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    const count = matchingArticles.length;
+    if (count === 0) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % count);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveIndex((prev) => (prev <= 0 ? count - 1 : prev - 1));
+    } else if (event.key === 'Enter' && activeIndex >= 0 && matchingArticles[activeIndex]) {
+      event.preventDefault();
+      handleSelectArticle(matchingArticles[activeIndex].slug);
+    }
+  };
+
+  const activeDescendantId =
+    activeIndex >= 0 && matchingArticles[activeIndex]
+      ? `search-result-${matchingArticles[activeIndex].slug}`
+      : undefined;
 
   return (
     <div
       className="search-modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label={locale === 'vi' ? 'Tìm kiếm toàn cục' : 'Global search'}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="search-modal">
+      <div
+        ref={modalRef}
+        className="search-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.searchModal.dialogLabel}
+      >
         <div className="search-modal-input-row">
           <Search size={18} strokeWidth={1.8} className="search-modal-icon" aria-hidden="true" />
           <input
@@ -105,11 +195,13 @@ export function CommandSearchModal({ open, onClose }: CommandSearchModalProps) {
             className="search-modal-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              locale === 'vi'
-                ? 'Tìm bài viết, thuật toán, chủ đề (hỗ trợ không dấu)...'
-                : 'Search essays, algorithms, topics...'
-            }
+            onKeyDown={handleInputKeyDown}
+            placeholder={t.searchModal.placeholder}
+            aria-label={t.searchModal.inputLabel}
+            role="combobox"
+            aria-expanded={open && matchingArticles.length > 0}
+            aria-controls={matchingArticles.length > 0 ? 'command-search-results' : undefined}
+            aria-activedescendant={activeDescendantId}
             autoComplete="off"
             spellCheck={false}
           />
@@ -121,7 +213,7 @@ export function CommandSearchModal({ open, onClose }: CommandSearchModalProps) {
                 setQuery('');
                 inputRef.current?.focus();
               }}
-              aria-label={locale === 'vi' ? 'Xóa từ khóa' : 'Clear search'}
+              aria-label={t.searchModal.clearSearch}
             >
               <X size={15} />
             </button>
@@ -130,7 +222,7 @@ export function CommandSearchModal({ open, onClose }: CommandSearchModalProps) {
             type="button"
             className="search-esc-btn"
             onClick={onClose}
-            aria-label={locale === 'vi' ? 'Đóng' : 'Close'}
+            aria-label={t.searchModal.close}
           >
             ESC
           </button>
@@ -141,7 +233,7 @@ export function CommandSearchModal({ open, onClose }: CommandSearchModalProps) {
             <section className="search-section">
               <div className="search-section-label">
                 <Hash size={13} aria-hidden="true" />
-                <span>{locale === 'vi' ? 'Chủ đề' : 'Topics'}</span>
+                <span>{t.searchModal.tagsHeading}</span>
               </div>
               <div className="search-tag-list">
                 {matchingTags.map(({ tag, count }) => (
@@ -162,37 +254,42 @@ export function CommandSearchModal({ open, onClose }: CommandSearchModalProps) {
           <section className="search-section">
             <div className="search-section-label">
               <span>
-                {locale === 'vi'
-                  ? `Bài viết (${matchingArticles.length})`
-                  : `Essays (${matchingArticles.length})`}
+                {t.searchModal.articlesHeading} ({matchingArticles.length})
               </span>
             </div>
 
             {ALL_ARTICLES.length === 0 ? (
               <div className="search-empty">
-                <p>
-                  {locale === 'vi'
-                    ? 'Chưa có bài viết nào để tìm kiếm.'
-                    : 'No articles published yet.'}
-                </p>
+                <p>{t.searchModal.emptyCatalog}</p>
               </div>
             ) : matchingArticles.length === 0 ? (
               <div className="search-empty">
                 <p>
-                  {locale === 'vi'
-                    ? `Không tìm thấy kết quả cho "${query}".`
-                    : `No essays found matching "${query}".`}
+                  {t.searchModal.noResults} "{query}".
                 </p>
               </div>
             ) : (
-              <ul className="search-result-list">
-                {matchingArticles.map((article) => {
+              <ul
+                id="command-search-results"
+                className="search-result-list"
+                role="listbox"
+                aria-label={t.searchModal.articlesHeading}
+              >
+                {matchingArticles.map((article, idx) => {
                   const { entry } = resolveArticleEntry(article, locale);
+                  const isActive = idx === activeIndex;
                   return (
-                    <li key={article.slug}>
+                    <li key={article.slug} role="presentation">
                       <button
+                        id={`search-result-${article.slug}`}
+                        ref={(el) => {
+                          resultRefs.current[idx] = el;
+                        }}
                         type="button"
-                        className="search-result-item"
+                        role="option"
+                        aria-selected={isActive}
+                        className={`search-result-item ${isActive ? 'is-keyboard-active' : ''}`}
+                        onMouseEnter={() => setActiveIndex(idx)}
                         onClick={() => handleSelectArticle(article.slug)}
                       >
                         <div className="search-result-plate">
@@ -206,9 +303,9 @@ export function CommandSearchModal({ open, onClose }: CommandSearchModalProps) {
                             {article.hasInteractive && (
                               <span
                                 className="search-interactive-dot"
-                                title={locale === 'vi' ? 'Có mô phỏng tương tác' : 'Interactive'}
+                                title={t.searchModal.interactiveTitle}
                               >
-                                <Sparkles size={12} />
+                                <Cpu size={12} aria-hidden="true" />
                               </span>
                             )}
                           </div>
@@ -218,8 +315,7 @@ export function CommandSearchModal({ open, onClose }: CommandSearchModalProps) {
                             <span>{formatDate(article.publishedAt, locale)}</span>
                             <span aria-hidden="true">·</span>
                             <span>
-                              {entry.frontmatter.readingTime}{' '}
-                              {locale === 'vi' ? 'phút' : 'min'}
+                              {entry.frontmatter.readingTime} {t.article.minShort}
                             </span>
                           </div>
                         </div>
@@ -234,11 +330,7 @@ export function CommandSearchModal({ open, onClose }: CommandSearchModalProps) {
         </div>
 
         <div className="search-modal-footer">
-          <span>
-            {locale === 'vi'
-              ? 'Nhấn ESC để đóng · Tìm tiếng Việt không dấu được hỗ trợ'
-              : 'Press ESC to close · Diacritic-insensitive Vietnamese search'}
-          </span>
+          <span>{t.searchModal.hintFooter}</span>
         </div>
       </div>
     </div>

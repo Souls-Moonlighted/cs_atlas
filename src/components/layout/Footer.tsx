@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../i18n/LocaleContext';
-import { ALL_ARTICLES } from '../../lib/articles';
 import { BrandMark } from './Header';
 
 export function Footer() {
-  const { locale } = useLocale();
+  const { t } = useLocale();
   const year = new Date().getFullYear();
 
   return (
@@ -15,49 +14,38 @@ export function Footer() {
             <BrandMark />
             <span className="brand-wordmark">CS Atlas</span>
           </Link>
-          <p className="footer-tagline">
-            {locale === 'vi'
-              ? 'Trang viết cá nhân về khoa học máy tính — chia sẻ các bài viết đa chủ đề kèm mô phỏng tương tác song ngữ Anh–Việt.'
-              : 'A personal computer science blog sharing multi-topic essays and bilingual interactive visualizations.'}
-          </p>
+          <p className="footer-tagline">{t.footer.tagline}</p>
         </div>
 
         <div className="footer-links-group">
           <div className="footer-col">
-            <span className="footer-col-label">
-              {locale === 'vi' ? 'Điều hướng' : 'Navigation'}
-            </span>
-            <Link to="/" className="footer-link">Atlas</Link>
-            <Link to="/bookmarks" className="footer-link">
-              {locale === 'vi' ? 'Đã lưu' : 'Bookmarks'}
-            </Link>
-            <Link to="/about" className="footer-link">
-              {locale === 'vi' ? 'Giới thiệu' : 'About'}
-            </Link>
+            <span className="footer-col-label">{t.footer.navigationHeading}</span>
+            <Link to="/" className="footer-link">{t.nav.atlas}</Link>
+            <Link to="/bookmarks" className="footer-link">{t.nav.bookmarks}</Link>
+            <Link to="/about" className="footer-link">{t.nav.about}</Link>
           </div>
 
           <div className="footer-col">
-            <span className="footer-col-label">
-              {locale === 'vi' ? 'Mục lục' : 'Index'}
-            </span>
-            <span className="footer-stat">
-              {ALL_ARTICLES.length} {locale === 'vi' ? 'bài viết' : 'articles'}
-            </span>
-            <span className="footer-stat">EN / VI</span>
-            <span className="footer-stat">
-              {locale === 'vi' ? 'Mô phỏng tương tác' : 'Interactive demos'}
-            </span>
+            <span className="footer-col-label">{t.footer.indexHeading}</span>
+            <Link to="/#catalog-heading" state={{ scrollToHash: true }} className="footer-link">
+              {t.footer.allEssaysLink}
+            </Link>
+            <Link
+              to="/?interactive=1#catalog-heading"
+              state={{ scrollToHash: true }}
+              className="footer-link"
+            >
+              {t.footer.interactiveLink}
+            </Link>
           </div>
         </div>
       </div>
 
       <div className="container footer-bottom">
         <span className="footer-copy">
-          © {year} CS Atlas. {locale === 'vi' ? 'Viết và minh họa độc lập.' : 'Written and illustrated independently.'}
+          © {year} CS Atlas. {t.footer.copyright}
         </span>
-        <span className="footer-coords" aria-hidden="true">
-          CS ATLAS · ED. {year}
-        </span>
+        <span className="footer-coords">{t.footer.colophon}</span>
       </div>
     </footer>
   );
